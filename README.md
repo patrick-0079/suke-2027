@@ -4,7 +4,7 @@
 
 献给酥壳 Sarika 与一路陪伴她的大家。非官方粉丝作品，游戏可完全离线运行。
 
-**[在线开玩](https://game.sarika.patrick0079.top/)**　·　[制作说明](assets/制作说明.md)　·　[MITNC-1.0](LICENSE)
+**[在线开玩](https://game.sarika.patrick0079.top/)**　·　[下载对应版本源码](https://game.sarika.patrick0079.top/source.zip)　·　[制作说明](assets/制作说明.md)　·　[MITNC-1.0](LICENSE)
 
 ![小苏在树洞邮局前，身旁的路牌指向纸渡口](assets/树洞邮局.jpg)
 
@@ -31,7 +31,7 @@
 
 ## 1.0.3 更新
 
-雪地、斜坡和台阶上的跟随镜头会平滑升降，下楼时不再因身后的每级台阶反复调整视角。角色的落脚、碰撞和影子保持原来的地面高度。旧存档可继续使用。
+雪地、斜坡和台阶上的跟随镜头会平滑升降，下楼时不再因身后的每级台阶反复调整视角。贴近镜头的灯串会渐隐，离开后恢复。角色的落脚、碰撞和影子保持原来的地面高度。旧存档可继续使用。
 
 ## 世界和角色
 
@@ -68,8 +68,8 @@ npm run dev
 - 推送到 `main` 后，[GitHub Actions](https://github.com/patrick-0079/suke-2027/actions/workflows/deploy.yml) 会执行类型检查、打包和部署，并从游戏域名回读提交号、首页 SHA-256 与许可声明。其他分支、拉取请求和派生仓库不会触发发布。
 - [发布流程](.github/workflows/deploy.yml) 只在部署步骤使用仓库的 `CLOUDFLARE_ACCOUNT_ID` 和 `CLOUDFLARE_API_TOKEN`。授权范围仅限 `suke-2027`，自动更新保留已有域名绑定。首次绑定或更换域名时，在有相应权限的本地环境核对 [wrangler.jsonc](wrangler.jsonc) 后执行 `npm run deploy`。
 - `npm run build:worker` 只在本机构建网站。`npm run deploy -- --dry-run` 可检查打包结果。更换域名部署自己的副本时，请先修改 `wrangler.jsonc` 和 `package.json` 中的网站地址，并使用自己的 Cloudflare 账户授权部署。
-- [线上版本记录](https://game.sarika.patrick0079.top/release.json) 包含游戏版本、Git 提交和首页的 SHA-256。发布完成后在相应提交上运行 `npm run test:worker`，可核对记录，并在隔离的 Edge 浏览器中测试取信和刷新续玩。
-- 站点仅发布游戏、版本记录与[许可文件](https://game.sarika.patrick0079.top/license.txt)。构建输出、测试记录、开发模式和本地进度均不入库。请勿把部署令牌提交到 Git。
+- [线上版本记录](https://game.sarika.patrick0079.top/release.json) 包含游戏版本、Git 提交、首页和对应源码压缩包的 SHA-256。发布完成后在相应提交上运行 `npm run test:worker`，可核对记录，并在隔离的 Edge 浏览器中测试取信和刷新续玩。
+- 在线游戏的「关于这封信」提供[源码下载](https://game.sarika.patrick0079.top/source.zip)。解压后，在 `suke-2027` 目录执行 `npm ci` 和 `npm run build` 即可生成离线游戏。网站发布另需检出对应的 Git 提交，构建时从该提交选取源码、资源、测试、许可与构建文件，不读取本地存档或授权信息。站点另有[许可文件](https://game.sarika.patrick0079.top/license.txt)。构建输出、测试记录、开发模式和本地进度均不入库。请勿把部署令牌提交到 Git。
 
 ## 复验与打包
 

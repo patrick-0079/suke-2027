@@ -757,6 +757,12 @@ kbd {
   color: #c9cedf;
   line-height: 1.75;
 }
+.sourceLink {
+  color: var(--gold);
+  font-size: 14px;
+  padding: 12px 6px;
+  text-underline-offset: 4px;
+}
 .window .quote {
   font-family: var(--serif);
   font-size: 19px;

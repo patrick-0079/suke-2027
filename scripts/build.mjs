@@ -5,6 +5,8 @@ import { createHash } from 'node:crypto'
 import { execFileSync } from 'node:child_process'
 import { build } from 'esbuild'
 import sharp from 'sharp'
+import { sourceArchive } from './source.mjs'
+const { version, homepage } = JSON.parse(await fs.readFile('package.json', 'utf8'))
 const dev = process.argv.includes('--serve'),
   qa = process.argv.includes('--qa'),
   worker = process.argv.includes('--worker')
@@ -30,7 +32,7 @@ async function bake() {
     format: 'iife',
     target: 'es2022',
     minify: !dev && !qa,
-    define: { __QA__: String(qa || dev) },
+    define: { __QA__: String(qa || dev), __HOMEPAGE__: JSON.stringify(homepage) },
     legalComments: 'inline',
   })
   const style = await fs.readFile('src/game.css', 'utf8')
@@ -59,7 +61,6 @@ if (dev)
     .listen(4327, '127.0.0.1', () => console.log('http://127.0.0.1:4327'))
 else if (worker) {
   const html = await bake()
-  const { version } = JSON.parse(await fs.readFile('package.json', 'utf8'))
   if (
     !html.includes(`<meta name="version" content="${version}">`) ||
     !html.includes(`id="releaseVersion">　${version}</span>`) ||
@@ -70,10 +71,17 @@ else if (worker) {
     process.env.WORKERS_CI_COMMIT_SHA ||
     execFileSync('git', ['rev-parse', 'HEAD'], { encoding: 'utf8' }).trim()
   if (!/^[0-9a-f]{40}$/.test(commit)) throw Error('Unexpected Git commit id')
-  const release = { version, commit, sha256: createHash('sha256').update(html).digest('hex') }
+  const archive = sourceArchive(commit)
+  const release = {
+    version,
+    commit,
+    sha256: createHash('sha256').update(html).digest('hex'),
+    source: { file: 'source.zip', sha256: createHash('sha256').update(archive).digest('hex') },
+  }
   // Never upload the workspace, an offline QA report or leftover preview files.
   const files = new Map([
     ['index.html', html],
+    [release.source.file, archive],
     ['release.json', JSON.stringify(release, null, 2) + '\n'],
     ['license.txt', license],
     ['_headers', await fs.readFile('scripts/worker-headers.txt', 'utf8')],
