@@ -11,7 +11,8 @@ const worker = process.argv.includes('--worker')
 const root = path.resolve('tmp/qa', worker ? 'worker' : 'hosted')
 await fs.mkdir(root, { recursive: true })
 const { homepage, version } = JSON.parse(await fs.readFile('package.json', 'utf8'))
-const base = worker && new URL(process.argv[3] || homepage)
+const assetsOnly = process.argv.includes('--assets-only')
+const base = worker && new URL((assetsOnly ? homepage : process.argv[3]) || homepage)
 if (worker) assert(base.href === homepage || /^http:\/\/127\.0\.0\.1:\d+\/$/.test(base.href))
 async function readWorker(file, mime) {
   const res = await fetch(new URL(file, base), { redirect: 'error', signal: AbortSignal.timeout(45000) })
@@ -29,7 +30,13 @@ if (worker) {
   const notice = await readWorker('/license.txt', /^text\/plain/)
   assert(notice.includes('LicenseRef-MITNC-1.0') && notice.includes('three.js authors'))
   assert(game.includes(notice))
+  if (assetsOnly) {
+    const built = JSON.parse(await fs.readFile('dist/release.json', 'utf8'))
+    assert.deepEqual(release, built)
+    assert((await fs.readFile('dist/license.txt')).equals(notice))
+  }
   console.log(base.origin, release)
+  if (assetsOnly) process.exit(0)
 }
 const route = '/new-year/' + encodeURIComponent(path.basename(prod))
 const report = { ok: false, sha256, requests: 0, blocked: 0, errors: [], stages: [] }

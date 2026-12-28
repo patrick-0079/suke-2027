@@ -1,0 +1,50 @@
+name: Publish game
+
+on:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: suke-2027-production
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    if: github.repository == 'patrick-0079/suke-2027'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: '24'
+          package-manager-cache: false
+      - run: npm ci --no-audit --no-fund
+      - name: Type-check and build the standalone game
+        run: npm run build:worker
+      - name: Prepare asset deployment without domain or build permissions
+        run: |
+          node --input-type=module <<'JS'
+          import { readFileSync, writeFileSync } from 'node:fs'
+          const { name, assets, compatibility_date, workers_dev, preview_urls } =
+            JSON.parse(readFileSync('wrangler.jsonc', 'utf8'))
+          writeFileSync('.wrangler-ci.json', JSON.stringify({ name, assets, compatibility_date, workers_dev, preview_urls }))
+          JS
+      - name: Deploy to the existing game Worker
+        env:
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          WRANGLER_SEND_METRICS: 'false'
+        run: ./node_modules/.bin/wrangler deploy --config .wrangler-ci.json --message "$GITHUB_SHA"
+      - name: Verify the published commit, game and license
+        run: |
+          for delay in 0 3 6 12 24; do
+            sleep "$delay"
+            if npm run test:worker -- --assets-only; then exit 0; fi
+          done
+          exit 1

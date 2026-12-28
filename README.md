@@ -65,7 +65,8 @@ npm run dev
 
 线上入口为 [game.sarika.patrick0079.top](https://game.sarika.patrick0079.top/)。游戏在浏览器里运行，Cloudflare Worker 只提供文件。网站不接收游戏进度、祝福或画月内容。
 
-- 在 `main` 的待发布提交上运行 `npm run deploy`。Wrangler 根据 [wrangler.jsonc](wrangler.jsonc) 先运行 `npm run build:worker`，通过类型检查后生成 `dist` 并上传。
+- 推送到 `main` 后，[GitHub Actions](https://github.com/patrick-0079/suke-2027/actions/workflows/deploy.yml) 会执行类型检查、打包和部署，并从游戏域名回读提交号、首页 SHA-256 与许可声明。其他分支、拉取请求和派生仓库不会触发发布。
+- [发布流程](.github/workflows/deploy.yml) 只在部署步骤使用仓库的 `CLOUDFLARE_ACCOUNT_ID` 和 `CLOUDFLARE_API_TOKEN`。授权范围仅限 `suke-2027`，自动更新保留已有域名绑定。首次绑定或更换域名时，在有相应权限的本地环境核对 [wrangler.jsonc](wrangler.jsonc) 后执行 `npm run deploy`。
 - `npm run build:worker` 只在本机构建网站。`npm run deploy -- --dry-run` 可检查打包结果。更换域名部署自己的副本时，请先修改 `wrangler.jsonc` 和 `package.json` 中的网站地址，并使用自己的 Cloudflare 账户授权部署。
 - [线上版本记录](https://game.sarika.patrick0079.top/release.json) 包含游戏版本、Git 提交和首页的 SHA-256。发布完成后在相应提交上运行 `npm run test:worker`，可核对记录，并在隔离的 Edge 浏览器中测试取信和刷新续玩。
 - 站点仅发布游戏、版本记录与[许可文件](https://game.sarika.patrick0079.top/license.txt)。构建输出、测试记录、开发模式和本地进度均不入库。请勿把部署令牌提交到 Git。
