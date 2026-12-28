@@ -288,25 +288,51 @@ export class Ground {
           y = b.y
     return y
   }
+  // Integrate only connected, walkable ground. A sight line may run under
+  // a bridge, alongside a wall, or off a ledge. Never average across it.
+  viewGrade(x: number, z: number, feet: number, dx: number, dz: number) {
+    const climbing = this.contacts.climbing
+    let previous = feet,
+      sum = feet
+    for (let j = 1; j <= 8; j++) {
+      const level = this.at(x + (dx * j) / 8, z + (dz * j) / 8, soleRadius, false, previous)
+      if (level < -0.2 || this.contacts.climbing || Math.abs(level - previous) > stepHeight) {
+        sum += (9 - j) * previous
+        break
+      }
+      sum += level
+      previous = level
+    }
+    this.contacts.climbing = climbing
+    return sum / 9
+  }
+  private surface(x: number, z: number) {
+    if (Math.abs(x) >= 135 || Math.abs(z) >= 100) return -0.045
+    if (cut(x) || sea(x, z)) return RIVER_LEVEL
+    if (cellar(x, z)) return 0
+    return this.get(x, z)
+  }
+  // Interpolate the centres of the 2m ground tiles for a low, upward
+  // looking camera. The final visibility test still uses the solid edges.
+  lensGround(x: number, z: number) {
+    const u = 2 * Math.floor(x / 2)
+    const v = 2 * Math.floor((z - 1) / 2) + 1
+    const row = (b: number) => mix(this.surface(u, b), this.surface(u + 2, b), (x - u) / 2)
+    return mix(row(v), row(v + 2), (z - v) / 2)
+  }
   // Camera volume checks use heights at both ends of a line of sight.
   // An overhead stair is a ceiling, not a wall extending to the ground.
-  obscures(x: number, z: number, r: number, bottom: number, top: number) {
-    if (this.contacts.intersects(x, z, r, bottom, top, this.save, true)) return true
+  obscures(x: number, z: number, r: number, low: number, top: number, bottom = low) {
+    if (this.contacts.intersects(x, z, r, low, top, this.save, true, bottom)) return true
     const deck = this.overpass(x, z, r)
     if (deck > -Infinity && bottom < deck + 0.08 && top > deck - 0.51) return true
     if (x > 52.7 && x < 62.3 && top > 5.8 && bottom < 6.14 && this.at(x, z, r) >= 6) return true
     if (bottom > 1.51) return false
-    const height = (u: number, v: number) => {
-      if (Math.abs(u) >= 135 || Math.abs(v) >= 100) return -0.045
-      if (cut(u) || sea(u, v)) return RIVER_LEVEL
-      if (cellar(u, v)) return 0
-      return this.get(u, v)
-    }
     return (
-      bottom < height(x - r, z - r) ||
-      bottom < height(x + r, z - r) ||
-      bottom < height(x + r, z + r) ||
-      bottom < height(x - r, z + r)
+      bottom < this.surface(x - r, z - r) ||
+      bottom < this.surface(x + r, z - r) ||
+      bottom < this.surface(x + r, z + r) ||
+      bottom < this.surface(x - r, z + r)
     )
   }
   hasUnderpass(x: number, z: number) {

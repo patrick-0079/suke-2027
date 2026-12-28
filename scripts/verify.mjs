@@ -55,7 +55,7 @@ if (compatibility) {
   }
 } else {
   const check = short
-    ? ['paths', 'board', 'steering', 'tracking', 'status']
+    ? ['paths', 'board', 'steering', 'view-height', 'tracking', 'status']
     : [
         'speed',
         'quality',
@@ -69,6 +69,7 @@ if (compatibility) {
         'bends',
         'party',
         'camera',
+        'view-height',
         'framing',
         'companionsPhoto',
         'cues',

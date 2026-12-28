@@ -1,4 +1,4 @@
-import { mix, clamp, delta } from './lore'
+import { mix, clamp, delta, smooth } from './lore'
 import type { Ground } from './land'
 import { Matrix4, type Mesh, type Object3D, type PerspectiveCamera, type Vector3 } from 'three'
 
@@ -68,6 +68,9 @@ export class ChaseView {
       sz = cy * flat
     const eye = Math.min(this.aimY, this.targetHeight + 0.62 + distance * 0.2) + rise * distance
     const low = this.floor + (tight ? 0.38 : 0.155)
+    // A step may rise beneath the near end of the cone. Allow it to
+    // cover a boot, while still testing props all the way down to the feet.
+    const ground = this.floor + (tight ? 0.81 : 0.68)
     const high = this.floor + (tight ? 1.72 : this.tallest)
     const count = Math.ceil(distance / 0.185)
     const near = tight ? 0.354 : 0.567
@@ -78,7 +81,8 @@ export class ChaseView {
         z = this.z + sz * k
       const bottom = mix(low, eye - this.eye, t)
       const top = mix(high, eye + this.eye, t)
-      if (g.obscures(x, z, mix(near, this.eye, t), bottom, top)) return Math.max(0, k - 0.229)
+      if (g.obscures(x, z, mix(near, this.eye, t), bottom, top, mix(ground, eye - this.eye, t)))
+        return Math.max(0, k - 0.229)
     }
     return distance
   }
@@ -103,6 +107,19 @@ export class ChaseView {
     this.aimY = focusY
     this.tallest = bloom ? 2.296 : 2.055
     this.eye = Math.max(0.155, Math.min(0.26, 0.064 + 0.046 * c.aspect))
+    if (pitch < 0) {
+      const level = g.lensGround(origin.x - distance * Math.sin(yaw), origin.z + distance * Math.cos(yaw))
+      const aim = Math.min(focusY, floor + 0.62 + 0.2 * distance)
+      pitch = Math.max(pitch, Math.asin(clamp((level + this.eye + 0.31 - aim) / distance, -1, 0)))
+    }
+    // While descending, keep a single angle clear of the entire flight
+    // rather than choosing a new distance or pitch for each passing step.
+    const slopeAngle = 0.51 - Math.atan2(focusY - floor - 0.85, distance)
+    if (pitch < slopeAngle) {
+      const rise =
+        g.viewGrade(origin.x, origin.z, origin.y, -3.84 * Math.sin(yaw), 3.84 * Math.cos(yaw)) - floor
+      pitch = mix(pitch, slopeAngle, smooth((rise - 0.43) / 0.23))
+    }
     const follow = !snap && !!this.reach
     const steer = follow ? delta(this.steering, yaw) : 0
     this.steering = yaw

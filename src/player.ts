@@ -62,6 +62,8 @@ export class Traveller {
   bloomPreview = true
   bonus = false
   floatY = 0
+  private viewSpeedY = 0
+  private braking = false
   partyBack = 0
   private partyShift = 0
   constructor(
@@ -233,6 +235,7 @@ export class Traveller {
     this.listening = 0
     this.survived = 0
     this.floatY = this.p.y
+    this.viewSpeedY = 0
   }
   home() {
     this.teleport(safePoints[this.s.i])
@@ -485,6 +488,7 @@ export class Traveller {
       dx -= inward * x
       dz -= inward * z
     }
+    this.braking = f < 0.01
     this.vx = mix(this.vx, dx, ease)
     this.vz = mix(this.vz, dz, ease)
     const step = Math.min(dt, hold / speed)
@@ -774,6 +778,38 @@ export class Traveller {
       shoe.position.y += (stretch * 0.46) / unit
     }
   }
+  // Only the view rides a continuous grade. Keep the capsule, boots, shadow
+  // and saved position on the actual tread. Probe along travel, not camera yaw.
+  private followHeight(dt: number, fixed: boolean) {
+    const { p, w } = this
+    if (this.snap || fixed) {
+      this.floatY = p.y
+      this.viewSpeedY = 0
+      return
+    }
+    // Half the preview window compensates for the delay of the spring.
+    // With no movement input the horizontal velocity decays at 19/s.
+    // Limit the preview to the remaining coast to avoid a dip on stopping.
+    const span = this.braking ? 1 / 19 : 0.25
+    const target =
+      this.grounded && this.vx * this.vx + this.vz * this.vz > 0.01
+        ? w.ground.viewGrade(p.x, p.z, p.y, this.vx * span, this.vz * span)
+        : p.y
+    // Exact critically damped step. Airborne motion has no treads and
+    // needs a quicker response to keep the courier framed on long drops.
+    const landing = this.viewSpeedY < -4 && this.floatY > target
+    const rate = this.grounded && !landing ? 14 : 26 + 122 * smooth((4.5 - this.len) / 2)
+    const decay = Math.exp(-rate * dt)
+    const offset = this.floatY - target
+    // Absorb the remaining fall speed on landing without overshooting.
+    if (this.grounded) {
+      const speed = Math.max(3.6, Math.abs(offset) * rate)
+      this.viewSpeedY = clamp(this.viewSpeedY, -speed, speed)
+    }
+    const motion = (this.viewSpeedY + rate * offset) * dt
+    this.floatY = target + (offset + motion) * decay
+    this.viewSpeedY = (this.viewSpeedY - rate * motion) * decay
+  }
   draw(t: number, dt: number, photo = false, show = false, gathered = false, solo = false) {
     const { w, p } = this
     if (this.s.i <= 1 && !this.ride) {
@@ -897,7 +933,7 @@ export class Traveller {
             : this.len +
               this.partyBack +
               Math.max(0, 3.54 / w.camera.aspect - this.len) * desk * smooth((this.len - 3) / 3.1)
-        this.floatY = mix(this.floatY, p.y, this.snap || this.ride ? 1 : 1 - Math.exp(-dt * 13))
+        this.followHeight(dt, !!this.ride || photo || !!w.bench || gathered)
         w.rig(
           this.yaw,
           Math.min(1.28, this.pitch + this.partyBack * 0.037),

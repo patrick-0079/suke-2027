@@ -225,15 +225,26 @@ export class ContactMap {
   }
   // Test the actual 3D volume, including sloped faces. This query never
   // promotes an obstacle to a floor and never modifies walking state.
-  intersects(x: number, z: number, radius: number, low: number, high: number, s: Save, view = false) {
+  intersects(
+    x: number,
+    z: number,
+    radius: number,
+    low: number,
+    high: number,
+    s: Save,
+    view = false,
+    groundLow = low,
+  ) {
     const list = this.tiles.get(tile(x) + tile(z) * 1000)
     if (!list || high <= low) return false
     for (const b of list) {
       if (b.low >= high) break
       // Whole strings already fade smoothly along the viewing ray.
       if (view && b.strand) continue
-      if (b.high <= low || (b.condition && !active(b.condition, s))) continue
-      if (this.span(b, x, z, radius) && this.bottom < high && this.top > low) return true
+      const base =
+        view && (b.source === 'surface' || b.source === 'ground' || b.source === 'bank') ? groundLow : low
+      if (b.high <= base || (b.condition && !active(b.condition, s))) continue
+      if (this.span(b, x, z, radius) && this.bottom < high && this.top > base) return true
     }
     return false
   }

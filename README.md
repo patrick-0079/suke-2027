@@ -1,6 +1,6 @@
 # 今晚，换我们画月亮
 
-**绵毛水苏的跨年远行 · Web 单机版 1.0.2**
+**绵毛水苏的跨年远行 · Web 单机版 1.0.3**
 
 献给酥壳 Sarika 与一路陪伴她的大家。非官方粉丝作品，游戏可完全离线运行。
 
@@ -28,6 +28,10 @@
 **接着玩**　进度、署名和画月草稿保存在当前浏览器。网站更新后，用同一浏览器配置访问同一网址即可接着玩。在线网址和本地 HTML 分别保存进度。离线版更新时请关闭旧页，保留文件名和原位置。清除浏览器数据会丢失进度。
 
 **沿用声音设置**　首次更新时，旧版未静音的 48% 会调到 80%。旧版的静音状态、零音量和其他自选音量会保留。更新后手动调回 48% 也会记住。
+
+## 1.0.3 更新
+
+雪地、斜坡和台阶上的跟随镜头会平滑升降，下楼时不再因身后的每级台阶反复调整视角。角色的落脚、碰撞和影子保持原来的地面高度。旧存档可继续使用。
 
 ## 世界和角色
 
@@ -61,10 +65,10 @@ npm run dev
 
 线上入口为 [game.sarika.patrick0079.top](https://game.sarika.patrick0079.top/)。游戏在浏览器里运行，Cloudflare Worker 只提供文件。网站不接收游戏进度、祝福或画月内容。
 
-- Workers Builds 连接 `patrick-0079/suke-2027` 的 `main` 分支。部署命令是 `npx wrangler deploy`，构建命令留空。Wrangler 根据 [wrangler.jsonc](wrangler.jsonc) 先运行 `npm run build:worker`，通过类型检查后生成 `dist`。其他分支不发布。
-- `npm run build:worker` 只在本机构建网站。`npm run deploy -- --dry-run` 可检查打包结果。更换域名部署自己的副本时，请先修改 `wrangler.jsonc` 和 `package.json` 中的网站地址，并在自己的 Cloudflare 账户连接仓库。
+- 在 `main` 的待发布提交上运行 `npm run deploy`。Wrangler 根据 [wrangler.jsonc](wrangler.jsonc) 先运行 `npm run build:worker`，通过类型检查后生成 `dist` 并上传。
+- `npm run build:worker` 只在本机构建网站。`npm run deploy -- --dry-run` 可检查打包结果。更换域名部署自己的副本时，请先修改 `wrangler.jsonc` 和 `package.json` 中的网站地址，并使用自己的 Cloudflare 账户授权部署。
 - [线上版本记录](https://game.sarika.patrick0079.top/release.json) 包含游戏版本、Git 提交和首页的 SHA-256。发布完成后在相应提交上运行 `npm run test:worker`，可核对记录，并在隔离的 Edge 浏览器中测试取信和刷新续玩。
-- 站点仅发布游戏、版本记录与[许可文件](https://game.sarika.patrick0079.top/license.txt)。构建输出、测试记录、开发模式和本地进度均不入库。部署授权保存在 Cloudflare，仓库内无需令牌。
+- 站点仅发布游戏、版本记录与[许可文件](https://game.sarika.patrick0079.top/license.txt)。构建输出、测试记录、开发模式和本地进度均不入库。请勿把部署令牌提交到 Git。
 
 ## 复验与打包
 
