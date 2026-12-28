@@ -1,0 +1,147 @@
+<!doctype html>
+<html lang="zh-Hans">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#121e39">
+<title>今晚，换我们画月亮 · Web 单机版游戏手册</title>
+<style>
+/** STYLES **/
+#guide .keys dd { text-wrap: balance; }
+#guide .keys .controlName { white-space: nowrap; }
+@media (max-width: 760px) and (pointer: coarse) {
+  #guide .touchKeys { order: -1; }
+}
+</style>
+</head>
+<body>
+<header><div class="wrap">
+ <a class="brand" href="#top">
+ <svg width="29" height="32" viewBox="0 0 29 32" aria-hidden="true"><path fill="#bdda99" d="M1 0h6v3h4v3h2v6H7V9H4V6H1zm27 0h-6v3h-4v3h-2v6h6V9h3V6h3z"/><path d="M2 18h25v12H2zM2 18l12.5 8L27 18M14 11v6" fill="none" stroke="#ffdc93" stroke-width="2.4"/></svg>
+ 树洞邮局</a>
+ <span class="date">2027 新年特递</span>
+ <nav><a href="#views">实机相册</a><a href="#guide">操作</a><a href="#checks">验收</a></nav>
+</div></header>
+<main id="top">
+<section class="hero wrap">
+ <div class="intro">
+  <div class="kicker">绵毛水苏的跨年远行 · Web 1.0.2</div>
+  <h1>今晚，<br>换我们<span>画月亮</span></h1>
+  <p>小苏揣着一封信和一颗方糖，独自飞过星灯河。到了静音海，它听见有人在远处轻轻敲了三下。</p>
+  <a class="play" href="%%GAME%%"><svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true"><path fill="currentColor" d="M3 1l13 8-13 8z"/></svg>打开单机版</a>
+  <p class="sub">用 Edge 或 Chrome 打开。可断网游玩，进度自动保存在当前浏览器。</p>
+ </div>
+ <figure class="film">
+  <video preload="none" controls playsinline aria-label="%%SECONDS%% 秒实机短片，含游戏配乐和动作音效" poster="实机截图/14-四位乘客.jpg" src="%%VIDEO%%"></video>
+  <figcaption><span>游戏实机 · %%SECONDS%% 秒</span><a href="%%VIDEO%%">单独打开短片 ↗</a></figcaption>
+ </figure>
+</section>
+<section class="paper" id="views"><div class="wrap">
+ <div class="heading"><div><div class="kicker">实机相册</div><h2>走过一整张书桌</h2></div><p>点开看大图，左右滑动或按方向键翻页。</p></div>
+ <div class="album">%%GALLERY%%</div>
+ <div class="models">
+  <figure>%%MODELS%%</figure>
+  <article><div class="kicker">角色模型</div><h2>从绒叶到初花</h2>
+  <p>小苏头顶的两片长叶能捧水，也能当作滑翔翼。银白的叶缘与浅粉色叶脉会一直陪着它，直到零点长出第一枝花穗。</p>
+  <p>下排依次是豆点、麦粒、蒲绒和纸蝶折页。三位伙伴的委托分别能得到一枚邮票。集齐后，通关相机里会多出「围读」合影。</p>
+  <a class="smallLink" href="实机截图/10-清晨围读.jpg" data-gallery="10">看窗边合影 ↗</a></article>
+ </div>
+</div></section>
+<section id="guide"><div class="wrap">
+ <div class="heading"><div><div class="kicker">第一次打开</div><h2>先到树洞前取信</h2></div><a class="textPlay" href="%%GAME%%">进入冒险 →</a></div>
+ <p class="prose">选「背上邮包」，沿石板路靠近金色信封。也可以从标题页选「去窗边看」，直接预览跨年烟花。预览结束会回到标题页，进度不变。</p>
+ <div class="keys">
+ <article><h3>键鼠</h3>
+ <dl>
+  <dt>走路</dt><dd><kbd>WASD</kbd> 移动，<kbd>Shift</kbd> 快跑。空格跳跃，学会展叶后长按空格滑翔。</dd>
+  <dt>锁定</dt><dd>点场景或按 <kbd>~</kbd>（数字 1 左侧）锁定鼠标。移动鼠标转向，滚轮调远近。</dd>
+  <dt>转向</dt><dd>浏览器限制锁定时，可在窗口内移动鼠标转向。按 <kbd>~</kbd> 显示光标。</dd>
+  <dt>互动</dt><dd>左键或 <kbd>E</kbd> 互动，右键或 <kbd>Q</kbd> 挥叶、倾听。取信、接露可直接点击场景。返程渡口先锁定，再点击渡河。</dd>
+  <dt>释放</dt><dd>按 <kbd>~</kbd> 或 <kbd>Esc</kbd> 释放鼠标。按住左键拖动或用方向键也能转向。</dd>
+  <dt>切换</dt><dd>手帐和剧情会暂时释放鼠标。切换窗口或改用触屏后，按 <kbd>~</kbd> 可重新锁定。</dd>
+  <dt>找路</dt><dd>默认开启自动转向，在弯桥上按住 <kbd>W</kbd> 就能顺桥走。<kbd>R</kbd> 重新面向目标，<kbd>F</kbd> 让折页带路，随时能自己走。<kbd>H</kbd> 回到本步起点。</dd>
+  <dt>手帐</dt><dd><kbd>G</kbd> 查看地图、委托和叶印，<kbd>C</kbd> 看提示。释放鼠标后，按 <kbd>Esc</kbd> 暂停或返回。</dd>
+ </dl></article>
+ <article class="touchKeys"><h3>触屏</h3>
+ <dl>
+  <dt>走路</dt><dd>推荐横屏。左下摇杆拉满快跑，另一只手拖动画面转向。双指捏放可以调整镜头远近。</dd>
+  <dt>互动</dt><dd>靠近后点金色按钮。点左上任务卡看提示，点距离标记转向。右上手帐可重访已到过的地标。</dd>
+  <dt>扎根</dt><dd>点棋盘上的加号或下方方向键长叶。可以撤回一步，也可以暂时离开，下一次继续。</dd>
+  <dt>画月</dt><dd>用一根手指在糖格上涂画。小屏点<span class="controlName">「放大」</span>更好落笔，收起就能预览和写祝福。</dd>
+  <dt>镜头</dt><dd>点<span class="controlName">「看镜头」</span>切换特写，或让小苏挥叶、笑一笑。点<span class="controlName">「保存照片」</span>下载不带按钮的画面。</dd>
+  <dt>寻找</dt><dd>点右侧的<span class="controlName">「跟随折页」</span>前往目标。靠近可选任务时，点「继续主线」就能回到故事路线。轻推摇杆可停止带路。</dd>
+  <dt>设置</dt><dd>看不到摇杆时，在设置中勾选<span class="controlName">「显示触屏摇杆和按键」</span>。还可切换画质、减少闪烁和动态效果。</dd>
+ </dl></article>
+ </div>
+ <div class="keys">
+ <article><h3>解谜与画月</h3>
+ <dl>
+  <dt>叶桥</dt><dd><kbd>A</kbd> 和 <kbd>D</kbd> 选方向，<kbd>W</kbd> 长叶，<kbd>S</kbd> 撤回。对准书签后再按 <kbd>W</kbd> 接上。</dd>
+  <dt>合桥</dt><dd>长满四片叶子后按 <kbd>Q</kbd> 倾听伙伴。等另一半长好，再按 <kbd>W</kbd> 合桥。</dd>
+  <dt>解谜</dt><dd>按键盘上排数字 <kbd>1</kbd> 至 <kbd>3</kbd> 选水纹或调帆。调好后按 <kbd>E</kbd> 确认风向。</dd>
+  <dt>画月</dt><dd>拖动连笔，再点已亮的糖格可擦除。也可用方向键移动光标，按空格落笔。</dd>
+  <dt>修改</dt><dd><kbd>Ctrl+Z</kbd> 撤销，<kbd>Ctrl+Y</kbd> 重做。触屏作画时，建议松开手指后再转屏。</dd>
+ </dl></article>
+ <article><h3>留影与声音</h3>
+ <dl>
+  <dt>拍照</dt><dd>按 <kbd>P</kbd> 进入相机，再按一次保存。点场景先锁定鼠标，锁定后左键拍照。</dd>
+  <dt>镜头</dt><dd>锁定时按 <kbd>~</kbd> 显示光标，就能点<span class="controlName">「看镜头」</span>切换单人特写。点「拉远」回到原取景。</dd>
+  <dt>观景</dt><dd>释放鼠标后按 <kbd>Esc</kbd> 退出相机。按 <kbd>N</kbd> 去窗边观景，演出时按 <kbd>P</kbd> 留影。</dd>
+  <dt>音量</dt><dd>总音量默认 80%。选中滑条，用左右方向键每次调 1%。音乐和音效可分别开关。</dd>
+  <dt>静音</dt><dd>游玩时按 <kbd>M</kbd> 静音或恢复。音量调到 0% 也会静音，此时按 <kbd>M</kbd> 恢复到 80%。</dd>
+ </dl></article>
+ </div>
+ <div class="letters">
+ <article><h3>自己选一个零点</h3><p>封好信后选「现在跨年」，倒数 10 秒后会有 60 秒烟花。也能等到北京时间 2027 年 1 月 1 日零点。守岁时请让此页留在前台，并检查设备时间。</p></article>
+ <article><h3>带走自己的月亮</h3><p>祝福与署名可以留空，勾选后才会印在明信片上。选好邮戳，点「保存明信片」就能留下窗台合影。信只留在本机。</p></article>
+ </div>
+ <p class="prose"><b>下次接着玩</b>　游戏自动保存在当前浏览器。请用同一浏览器和用户配置，在原位置打开游戏，选择「继续远行」，通关后选「回到书桌」。清除浏览器数据会丢失进度。</p>
+ <details class="spoiler"><summary>遇到难题再打开 · 解谜提示</summary>
+ <div>
+ <p><b>茶雾谷</b>　第一滴露水冲开糖屑，第二滴融化方糖。捧水时不能起跳，沿着苔径慢慢走。</p>
+ <p><b>共读书山</b>　从土座依次选平走、斜上、平走、斜下，接到红书签。想拿麦粒的邮票，回土座连选四次斜上，沿另一条叶桥走到折角。</p>
+ <p><b>静音海</b>　记住渡口的三声敲击。小、大、小的水纹对应「轻、重、轻」，静音也能辨认。</p>
+ <p><b>共生桥</b>　从右岸向左，依次选平走、斜上、平走、斜下，长满四片后倾听。等伙伴伸出另一半，再让叶尖相接。</p>
+ <p><b>升风台</b>　先重置，再点左帆两次，中帆一次，右帆两次。中帆会带动右帆。</p>
+ <p><b>通关以后</b>　手帐里可以补齐 3 张伙伴邮票和 12 枚叶印。暂停菜单可以重读信件、重看烟花或切换晨夜。</p>
+ </div></details>
+</div></section>
+<section id="checks"><div class="wrap">
+ <div class="heading"><div><div class="kicker">Web 单机版 1.0.2 · %%TESTDATE%%</div><h2>这一版检查了什么</h2></div><a class="smallLink" href="验收数据.json">查看验收数据 ↗</a></div>
+ <div class="checks">%%CHECKS%%</div>
+ <div class="limits"><b>验证范围</b><p>测试运行在 Windows 电脑上，手机按键、多点触控和屏幕旋转使用浏览器模拟。跨年时点通过模拟时钟验证。实体手机、macOS、iOS 和真实元旦零点尚未验证。</p>
+ <p>需要 WebGL 2，建议开启图形加速。封面为插画，相册与短片来自游戏引擎。短片按固定时钟采集并剪辑，音乐来自本作的两首配乐。纯软件渲染较慢。浏览器限制本地存储时，进度只能留在当前页面，刷新或关闭后可能丢失。</p></div>
+</div></section>
+</main>
+<footer><div class="wrap"><span>献给酥壳 Sarika 和陪她一起守岁的人</span><span>非官方粉丝作品 · 故事与角色均为同人创作</span></div></footer>
+<dialog id="viewer" aria-label="实机相册"><div class="viewerFrame"><img alt="" id="picture"><div class="lightRow"><button data-dir="-1" aria-label="上一张">←</button><span id="current" aria-live="polite"></span><button data-dir="1" aria-label="下一张">→</button><button id="closePic" aria-label="关闭大图">×</button></div></div></dialog>
+<script>
+const items=[...document.querySelectorAll('figure [data-gallery]')],viewer=document.querySelector('#viewer'),img=document.querySelector('#picture');
+let index=0, swipe=null;
+function openImage(i){
+ swipe=null;
+ index=(i+items.length)%items.length;
+ const el=items[index];img.src=el.href;img.alt=el.querySelector('img')?.alt||el.textContent;
+ document.querySelector('#current').textContent=(index+1)+' / '+items.length+'　'+img.alt;
+ if(!viewer.open)viewer.showModal()
+}
+document.querySelectorAll('[data-gallery]').forEach(el=>el.addEventListener('click',e=>{if(e.ctrlKey||e.metaKey||e.shiftKey)return;e.preventDefault();openImage(items.findIndex(item=>item.href===el.href))}))
+img.addEventListener('pointerdown',e=>{
+ if(e.pointerType==='mouse')return
+ if(!e.isPrimary||window.visualViewport?.scale>1.02){swipe=null;return}
+ swipe={x:e.clientX,y:e.clientY,id:e.pointerId}
+ img.setPointerCapture(e.pointerId)
+})
+img.addEventListener('pointercancel',()=>swipe=null)
+img.addEventListener('pointerup',e=>{
+ const start=swipe
+ swipe=null
+ if(!start||e.pointerId!==start.id||window.visualViewport?.scale>1.02)return
+ const dx=e.clientX-start.x,dy=e.clientY-start.y
+ if(Math.abs(dx)>Math.max(38,Math.abs(dy)*1.45))openImage(index+(dx<0?1:-1))
+})
+viewer.addEventListener('close',()=>swipe=null)
+viewer.addEventListener('keydown',e=>{if(e.key==='ArrowRight'||e.key==='ArrowLeft'){e.preventDefault();openImage(index+(e.key==='ArrowLeft'?-1:1))}})
+viewer.addEventListener('click',e=>{if(e.target===viewer||e.target.id==='closePic')viewer.close();if(e.target.dataset.dir)openImage(index+Number(e.target.dataset.dir))})
+</script>
+</body></html>

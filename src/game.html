@@ -1,0 +1,63 @@
+<!DOCTYPE html>
+<html lang="zh-Hans">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="theme-color" content="#16223c">
+<title>今晚，换我们画月亮 · 绵毛水苏的跨年远行</title>
+<meta name="description" content="一株绵毛水苏，一张铺满雪的书桌。与豆点、麦粒和蒲绒一起去窗边，为酥壳画一枚月亮。2027 新年单机冒险。">
+<meta name="version" content="1.0.2">
+<link rel="icon" href="data:image/svg+xml,%3Csvg viewBox='0 0 32 32' xmlns='http://www.w3.org/2000/svg'%3E%3Crect width='32' height='32' fill='%23192240' rx='6'/%3E%3Cpath d='M16 28V15C2 18 3 4 3 4S14 3 16 15C27 17 29 4 29 4S17 4 16 15' stroke='%23deeca6' stroke-width='2' fill='%2399b588'/%3E%3C/svg%3E">
+<style>/*CSS*/</style>
+</head>
+<body>
+<canvas id="scene" tabindex="-1" aria-label="绵毛水苏的三维冒险地图"></canvas>
+<main id="start" style="--illustration:url(COVER_IMAGE)">
+ <div id="stardust" aria-hidden="true"></div>
+ <div class="brand"><i data-icon="post"></i><span>树洞邮局</span><em></em>2027 新年特递</div>
+ <nav class="nav titlebar"><button data-act="audio" title="环境音效" aria-label="环境音效"></button><button data-act="settings" title="设置" aria-label="设置"><i data-icon="gear"></i></button><button data-act="full" title="切换全屏" aria-label="切换全屏"><i data-icon="full"></i></button></nav>
+ <div class="covercopy">
+ <div class="eyeline"><span></span>绵毛水苏的跨年远行</div>
+ <h1>今晚，<br>换我们<span>画月亮</span></h1>
+ <p>今年最后一封信，寄给一直在收信的人。</p>
+ <div class="start-actions">
+ <button id="startgame" class="primary big" data-act="play"><i data-icon="leaf"></i><span>背上邮包</span><i data-icon="right"></i></button>
+ <button class="ghost big" data-act="preview"><i data-icon="moon"></i>去窗边看</button>
+ </div>
+ <div id="resumeInfo" class="subinfo"></div>
+ </div>
+ <footer><span>酥壳 Sarika　·　非官方粉丝作品<span id="releaseVersion">　1.0.2</span></span><div><button data-act="help">操作说明</button><button data-act="credits">关于这封信</button></div></footer>
+</main>
+<div id="hud" hidden>
+ <div class="panel-top">
+ <button id="mission" data-act="tip"><div class="sup" id="chap"></div><div id="task"></div><div class="small" id="questHint"></div></button>
+ <div id="topright">
+ <nav class="nav"><button data-act="map" title="手帐和地图 G" aria-label="手帐和地图"><i data-icon="map"></i><span class="menu-label">手帐</span></button><button title="拍照 P" data-act="camera" aria-label="拍照"><i data-icon="camera"></i></button><button data-act="audio" title="音效" aria-label="音效"></button><button title="菜单 Esc" data-act="pause" aria-label="暂停"><i data-icon="pause"></i></button></nav>
+ <div id="count"></div>
+ </div>
+ </div>
+ <button id="pin" data-act="orient" aria-label="转向目的地"><span></span><b></b></button>
+ <div id="skills"></div>
+ <span id="sight" aria-hidden="true"></span>
+ <div id="legend"><span><kbd>WASD</kbd> 移动</span><button id="mouseSwitch" data-act="mouse" title="单击场景或按 ~ 锁定鼠标，移动鼠标转向" aria-pressed="false"><kbd>~</kbd> <span id="mouseMode">锁定鼠标</span></button><span><kbd>Shift</kbd> 跑</span><span><kbd>空格</kbd> 跳</span><span><kbd>R</kbd> 转向</span></div>
+ <button id="route" data-act="guide"></button>
+ <button id="act" data-act="interact" class="primary" hidden></button>
+ <div class="touchset" id="touch">
+ <div class="joy" id="joy"><div></div></div>
+ <div id="rightbuttons"><button id="listen" data-act="listen" aria-label="倾听"><i data-icon="ear"></i><span>倾听</span></button><button id="jump"><i data-icon="up"></i><span>跳跃</span></button></div>
+ </div>
+</div>
+<div id="journey" hidden><span id="flyText"></span><button data-act="land" class="ghost">抵达 <i data-icon="next"></i></button></div>
+<div id="photo" hidden><div class="eyeline">树洞邮局 · 留影</div><button data-act="focus" id="lensBtn" class="ghost" aria-pressed="false">虚化背景</button><div class="choices"><button class="ghost" id="faceBtn" data-act="selfie">看镜头</button><button class="ghost" id="poseBtn" data-act="pose">挥叶</button><button class="ghost" data-act="flower" id="flowerBtn">花穗</button><button class="primary" data-act="snap"><i data-icon="camera"></i>保存照片</button><button class="ghost" data-act="close">返回</button></div></div>
+<section id="theatre" hidden>
+ <div id="caption"></div><div id="seconds"></div><div id="festText"></div>
+ <div id="theatreControls"><button class="ghost" data-act="audio" title="音效" aria-label="音效"></button><button class="ghost" data-act="snap"><i data-icon="camera"></i>留影</button><button id="skip" class="ghost" data-act="skip">读信 <i data-icon="next"></i></button></div>
+</section>
+<div id="shade" hidden></div>
+<div id="overlay" role="dialog" aria-modal="true" hidden></div>
+<div id="notice" role="status" hidden></div>
+<div id="boot" hidden><i data-icon="leaf"></i><b>点亮邮局的窗灯…</b></div>
+<noscript>请用启用了 JavaScript 和 WebGL 2 的浏览器打开游戏。</noscript>
+<!-- LICENSES -->
+<script id="travel" type="audio/mpeg">TRAVEL_MP3</script>
+<script id="finale" type="audio/mpeg">FINALE_MP3</script>
+<script>/*JS*/</script></body></html>

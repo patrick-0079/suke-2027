@@ -1,0 +1,56 @@
+import { run, prod, fs, path, assert, sharp } from './lib.mjs'
+import { pathToFileURL } from 'node:url'
+import { createHash } from 'node:crypto'
+const root = path.resolve('tmp/qa/only-html')
+await fs.mkdir(root, { recursive: true })
+const filename = path.join(root, '今晚，换我们画月亮 # 2027.html')
+await fs.copyFile(prod, filename)
+const file = pathToFileURL(filename).href
+const hash = async (f) =>
+  createHash('sha256')
+    .update(await fs.readFile(f))
+    .digest('hex')
+await run('standalone', async ({ page, go, save, click, key, loc, root, note }) => {
+  const files = new Set()
+  page.on('request', (request) => {
+    const url = request.url()
+    if (url.startsWith('file:')) files.add(url)
+  })
+  assert.deepEqual(await fs.readdir(path.dirname(filename)), [path.basename(filename)])
+  await go(filename)
+  await click('play')
+  await loc('#hud').waitFor()
+  await key('f')
+  await loc('#act:visible').waitFor()
+  await key('e')
+  await click('ok')
+  await loc('#hud').waitFor()
+  await page.reload()
+  await click('play')
+  await loc('#hud').waitFor()
+  assert.equal((await save()).i, 1)
+  await key('p')
+  await click('selfie')
+  await page.waitForTimeout(750)
+  const snap = page.waitForEvent('download')
+  await click('snap')
+  const photo = path.join(root, 'photo.png')
+  await (await snap).saveAs(photo)
+  const image = sharp(photo)
+  assert((await image.metadata()).width >= 1920)
+  assert((await image.stats()).entropy > 2.5)
+  await key('Escape')
+  await key('Escape')
+  await click('title')
+  await click('preview')
+  await loc('#theatre').waitFor()
+  await click('skip')
+  await loc('#start').waitFor()
+  assert.equal((await save()).i, 1)
+  assert.deepEqual([...files], [file])
+  assert.equal(await hash(prod), await hash(filename))
+  note('隔离目录仅有一个 HTML，中文、井号和空格路径下离线取信、续玩、留影和预览', {
+    sha256: await hash(filename),
+    files: files.size,
+  })
+})

@@ -1,0 +1,46 @@
+{
+  "name": "sarika-moon-post",
+  "private": true,
+  "license": "SEE LICENSE IN LICENSE",
+  "homepage": "https://game.sarika.patrick0079.top/",
+  "repository": "github:patrick-0079/suke-2027",
+  "version": "1.0.2",
+  "type": "module",
+  "scripts": {
+    "dev": "node scripts/build.mjs --serve",
+    "build": "tsc && node scripts/build.mjs",
+    "build:worker": "tsc && node scripts/build.mjs --worker",
+    "deploy": "wrangler deploy",
+    "test:worker": "node --use-env-proxy tests/hosted.mjs --worker",
+    "test": "npm run build && node tests/acceptance.mjs",
+    "check": "tsc",
+    "test:all": "node scripts/verify.mjs",
+    "test:quick": "node scripts/verify.mjs --short",
+    "test:compat": "node scripts/verify.mjs --compat",
+    "test:complete": "node tests/acceptance.mjs --complete",
+    "test:perimeter": "node tests/perimeter.mjs",
+    "test:resume": "node tests/local-resume.mjs",
+    "test:restart": "node tests/restart.mjs",
+    "test:legacy": "node tests/legacy/run.mjs",
+    "test:reentry": "node tests/reentry.mjs",
+    "test:hosted": "node tests/hosted.mjs",
+    "test:startup": "node tests/startup.mjs && node tests/standalone.mjs",
+    "reel": "node scripts/reel.mjs",
+    "motion": "node scripts/motion.mjs",
+    "report": "node scripts/report.mjs && node tests/report.mjs",
+    "package": "python scripts/package.py",
+    "compare": "node scripts/compare.mjs && node tests/compare.mjs"
+  },
+  "dependencies": {
+    "three": "0.187.0"
+  },
+  "devDependencies": {
+    "@types/three": "0.187.0",
+    "esbuild": "0.28.2",
+    "playwright": "1.66.1",
+    "prettier": "3.10.3",
+    "sharp": "0.35.0",
+    "typescript": "6.0.3",
+    "wrangler": "4.176.1"
+  }
+}

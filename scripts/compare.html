@@ -1,0 +1,697 @@
+<!doctype html>
+<html lang="zh-Hans">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="theme-color" content="#fbf2e5" />
+    <title>小苏和伙伴们 · 今晚，换我们画月亮</title>
+    <style>
+      :root {
+        color-scheme: light;
+        --paper: #fbf2e5;
+        --ink: #25413b;
+        --dim: #667167;
+        --red: #914129;
+        --line: #ded5c3;
+        --wine: #723850;
+        --green: #225947;
+      }
+      * {
+        box-sizing: border-box;
+      }
+      [hidden] {
+        display: none !important;
+      }
+      body {
+        margin: 0;
+        background: #fffcf6;
+        color: var(--ink);
+        font:
+          15px/1.7 'Microsoft YaHei UI',
+          'PingFang SC',
+          sans-serif;
+      }
+      a {
+        color: inherit;
+        text-decoration: none;
+      }
+      a:hover {
+        text-decoration: underline;
+      }
+      button {
+        font: inherit;
+        color: inherit;
+        cursor: pointer;
+        border: 0;
+        background: transparent;
+        border-radius: 7px;
+        touch-action: manipulation;
+      }
+      button:focus-visible,
+      a:focus-visible,
+      .stage:has(input:focus-visible) {
+        outline: 3px solid var(--red);
+        outline-offset: 3px;
+      }
+      button:active {
+        transform: translateY(1px);
+      }
+      nav,
+      main,
+      footer {
+        width: min(1130px, 92%);
+        margin: auto;
+      }
+      nav,
+      footer,
+      nav a,
+      .row,
+      .switch,
+      .notes,
+      .step {
+        display: flex;
+        align-items: center;
+      }
+      nav,
+      footer,
+      .step {
+        justify-content: space-between;
+      }
+      nav {
+        min-height: 78px;
+        border-bottom: 1px solid var(--line);
+        gap: 1em;
+        font-size: 14px;
+      }
+      nav a {
+        gap: 10px;
+        padding: 8px 0;
+      }
+      nav a:first-child {
+        font-family: 'Songti SC', 'SimSun', serif;
+        font-size: 20px;
+        font-weight: bold;
+        letter-spacing: 0.06em;
+      }
+      svg {
+        width: 32px;
+        height: auto;
+      }
+      main {
+        display: grid;
+        grid-template-columns: 257px minmax(0, 1fr);
+        gap: clamp(32px, 4vw, 62px);
+        align-items: start;
+        margin-block: clamp(34px, 6vh, 80px);
+      }
+      aside {
+        padding-top: 4px;
+      }
+      mark {
+        background: none;
+        font-size: 12px;
+        letter-spacing: 0.22em;
+        font-weight: bold;
+        color: var(--red);
+      }
+      mark::before {
+        content: '';
+        display: inline-block;
+        width: 28px;
+        height: 2px;
+        vertical-align: middle;
+        margin-right: 10px;
+        background: var(--red);
+      }
+      h1,
+      h2 {
+        margin: 0;
+        line-height: 1.3;
+        font-family: 'Source Han Serif SC', 'Songti SC', 'SimSun', serif;
+      }
+      h1 {
+        font-size: 37px;
+        margin: 11px 0 27px;
+        letter-spacing: 0.05em;
+      }
+      .options {
+        display: grid;
+        grid-template-columns: repeat(2, 1fr);
+        gap: 7px;
+      }
+      .options button {
+        min-height: 44px;
+        border: 1px solid var(--line);
+        text-align: left;
+        padding: 0 10px;
+        white-space: nowrap;
+      }
+      .options small {
+        font-size: 11px;
+        margin-right: 10px;
+        opacity: 0.87;
+        font-family: Georgia, serif;
+        letter-spacing: 0.06em;
+      }
+      .options button:hover {
+        background: #eee7d8;
+      }
+      .options button[aria-pressed='true'] {
+        border-color: var(--green);
+        background: var(--green);
+        color: white;
+      }
+      .notes {
+        align-items: start;
+        gap: 10px;
+        margin-top: 30px;
+        border-top: 1px dashed var(--line);
+        padding-top: 25px;
+      }
+      .notes i {
+        display: block;
+        flex: none;
+        width: 12px;
+        height: 19px;
+        border-radius: 90% 0 90% 0;
+        background: #77a071;
+        transform: rotate(-11deg);
+        margin-top: 4px;
+      }
+      h2 {
+        font-size: 21px;
+      }
+      .notes p {
+        font-size: 14px;
+        color: #505a51;
+        margin: 10px 0 0;
+        line-height: 1.85;
+      }
+      .stage {
+        --cut: 50%;
+        position: relative;
+        display: flex;
+        align-items: center;
+        isolation: isolate;
+        overflow: hidden;
+        border-radius: 19px;
+        background: var(--paper);
+        min-height: 0;
+      }
+      .portrait {
+        overflow: hidden;
+        width: 50%;
+        position: relative;
+        aspect-ratio: 5/6;
+        pointer-events: none;
+        user-select: none;
+      }
+      .portrait img {
+        position: absolute;
+        mask-image: linear-gradient(
+          to bottom,
+          transparent,
+          #000 1%,
+          #000 49%,
+          transparent 50%,
+          #000 51%,
+          #000 99%,
+          transparent
+        );
+        top: 0;
+        left: 0;
+        width: 400%;
+        height: 200%;
+      }
+      .stage.split {
+        padding-bottom: 35px;
+      }
+      .split .portrait {
+        left: 50%;
+        transform: translateX(-50%);
+      }
+      .split .portrait:first-child {
+        position: absolute;
+        clip-path: inset(0 calc(100% - var(--cut)) 0 0);
+        z-index: 2;
+      }
+      .split .portrait:nth-child(2) {
+        clip-path: inset(0 0 0 var(--cut));
+      }
+      .tags {
+        position: absolute;
+        left: 0;
+        right: 0;
+        top: 5%;
+        display: flex;
+        justify-content: space-between;
+        pointer-events: none;
+        z-index: 3;
+      }
+      .tags b {
+        font-weight: 600;
+        font-size: 13px;
+        letter-spacing: 0.08em;
+        color: #725f52;
+        text-align: center;
+        flex: 1;
+      }
+      .tags b + b {
+        color: var(--green);
+      }
+      .split .tags {
+        top: 18px;
+        left: 24px;
+        right: 24px;
+      }
+      .split .tags b {
+        flex: none;
+      }
+      .controls {
+        position: absolute;
+        left: 25%;
+        width: 50%;
+        height: 100%;
+        top: 0;
+        z-index: 4;
+      }
+      #range {
+        position: absolute;
+        margin: 0;
+        top: 0;
+        left: -12px;
+        width: calc(100% + 24px);
+        height: 100%;
+        z-index: 5;
+        opacity: 0;
+        cursor: ew-resize;
+        appearance: none;
+        touch-action: pan-y;
+      }
+      #range::-webkit-slider-thumb {
+        appearance: none;
+        width: 24px;
+        height: 88vh;
+      }
+      #range::-moz-range-thumb {
+        width: 24px;
+        border: none;
+        height: 88vh;
+      }
+      .rule {
+        position: absolute;
+        top: 0;
+        bottom: 0;
+        left: var(--cut);
+        width: 2px;
+        transform: translateX(-50%);
+        background: #416554b8;
+        pointer-events: none;
+      }
+      .rule span {
+        display: grid;
+        place-content: center;
+        position: absolute;
+        bottom: 9px;
+        left: 50%;
+        transform: translateX(-50%);
+        width: 44px;
+        height: 33px;
+        background: var(--green);
+        color: white;
+        letter-spacing: 4px;
+        padding-left: 4px;
+        border-radius: 25px;
+        font: 600 20px/1.1 monospace;
+      }
+      .step {
+        margin-top: 17px;
+        gap: 10px;
+      }
+      .row {
+        gap: 12px;
+        font-variant-numeric: tabular-nums;
+        font-size: 14px;
+      }
+      .row button {
+        font-size: 21px;
+        border: 1px solid var(--line);
+        height: 40px;
+        width: 42px;
+        line-height: 1;
+      }
+      .switch {
+        gap: 3px;
+        padding: 3px;
+        background: #f3eee2;
+        border-radius: 10px;
+      }
+      .switch button {
+        padding: 6px 13px;
+        font-size: 14px;
+      }
+      .switch button[aria-pressed='true'] {
+        box-shadow: 0 1px 4px #52371121;
+        background: white;
+        color: var(--green);
+        font-weight: bold;
+      }
+      .switch button:hover,
+      .row button:hover {
+        color: var(--red);
+      }
+      footer {
+        border-top: 1px solid var(--line);
+        color: var(--dim);
+        font-size: 13px;
+        padding: 18px 0;
+        gap: 1em;
+      }
+      footer a {
+        white-space: nowrap;
+        color: var(--green);
+        font-weight: bold;
+      }
+      @media (max-width: 1040px) {
+        main {
+          grid-template-columns: 218px minmax(0, 1fr);
+          gap: 25px;
+        }
+        h1 {
+          font-size: 30px;
+        }
+        .options button {
+          padding: 0 7px;
+          font-size: 14px;
+        }
+        .options small {
+          margin-right: 5px;
+        }
+        .notes {
+          margin-top: 20px;
+          padding-top: 19px;
+        }
+        .switch button {
+          padding: 6px 11px;
+        }
+      }
+      @media (max-width: 850px) {
+        nav,
+        main,
+        footer {
+          width: min(94%, 690px);
+        }
+        nav {
+          min-height: 56px;
+          font-size: 13px;
+        }
+        nav a:first-child {
+          font-size: 16px;
+          letter-spacing: 0;
+        }
+        svg {
+          width: 25px;
+        }
+        main {
+          display: flex;
+          flex-direction: column;
+          gap: 14px;
+          margin-block: 21px;
+        }
+        aside {
+          display: contents;
+        }
+        .heading {
+          order: 0;
+          display: flex;
+          align-items: center;
+          gap: 15px;
+        }
+        h1 {
+          font-size: 26px;
+          margin: 0;
+        }
+        mark {
+          font-size: 10px;
+          letter-spacing: 0.05em;
+        }
+        mark::before {
+          width: 14px;
+          margin-right: 6px;
+        }
+        .options {
+          order: 2;
+          grid-template-columns: repeat(4, 1fr);
+          width: 100%;
+          gap: 5px;
+        }
+        .options button {
+          text-align: center;
+          min-height: 41px;
+        }
+        .notes {
+          order: 3;
+          margin-top: 3px;
+          width: 100%;
+          padding-top: 14px;
+        }
+        h2 {
+          font-size: 19px;
+        }
+        .notes p {
+          margin-top: 4px;
+        }
+        article {
+          order: 1;
+          width: 100%;
+        }
+        .step {
+          margin-top: 12px;
+        }
+        footer {
+          font-size: 12px;
+        }
+      }
+      @media (max-width: 600px) {
+        .portrait {
+          margin-top: 20px;
+        }
+        .split .portrait {
+          width: 75%;
+          margin-top: 0;
+        }
+        .controls {
+          width: 75%;
+          left: 12.5%;
+        }
+        .split .tags {
+          left: 8px;
+          right: 8px;
+          top: 9px;
+        }
+        .tags b {
+          font-size: 12px;
+          letter-spacing: 0;
+        }
+        .row {
+          gap: 7px;
+          font-size: 12px;
+        }
+        .row button {
+          height: 38px;
+          width: 38px;
+        }
+        .switch button {
+          padding: 7px 9px;
+          font-size: 13px;
+        }
+        .options small {
+          display: none;
+        }
+        .options button {
+          font-size: 14px;
+          padding: 0 2px;
+        }
+        .stage {
+          border-radius: 14px;
+        }
+        .heading {
+          width: 100%;
+          justify-content: space-between;
+        }
+        footer {
+          flex-wrap: wrap;
+          gap: 3px;
+        }
+      }
+      @media (max-width: 375px) {
+        nav {
+          gap: 3px;
+        }
+        nav a {
+          gap: 4px;
+          font-size: 12px;
+        }
+        nav a:first-child {
+          font-size: 15px;
+        }
+        nav svg {
+          width: 20px;
+        }
+        h1 {
+          font-size: 22px;
+        }
+        .row {
+          gap: 4px;
+        }
+        .row button {
+          width: 33px;
+          height: 36px;
+        }
+        .switch button {
+          font-size: 12px;
+          padding: 7px;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <nav>
+      <a href="../release/游戏手册.html"
+        ><svg viewBox="0 0 32 32" aria-hidden="true">
+          <path d="M16 19C16 10 9 4 3 5c0 7 4 11 13 14C19 9 25 5 30 4c0 10-5 13-14 15" fill="#76a179" />
+          <path
+            d="M5 17h22v12H5zm0 0 11 7 11-7"
+            fill="#fffcf6"
+            stroke="#25413b"
+            stroke-width="2"
+            stroke-linejoin="round"
+          /></svg
+        >今晚，换我们画月亮</a
+      >
+      <a href="../release/今晚换我们画月亮.html">打开游戏 ↗</a>
+    </nav>
+    <main>
+      <aside>
+        <div class="heading">
+          <mark>树洞邮局 · 角色手记</mark>
+          <h1>小苏和伙伴们</h1>
+        </div>
+        <div class="options" aria-label="选择角色和角度" role="group"></div>
+        <div class="notes" aria-live="polite">
+          <i aria-hidden="true"></i>
+          <div>
+            <h2></h2>
+            <p></p>
+          </div>
+        </div>
+      </aside>
+      <article aria-label="实机模型对照">
+        <div class="stage">
+          <div class="portrait"><img src="OLD_IMAGE" alt="试玩版模型" draggable="false" /></div>
+          <div class="portrait"><img src="NEW_IMAGE" alt="正式版模型" draggable="false" /></div>
+          <div class="tags"><b>试玩版 · 0.1</b><b>正式版 · 1.0</b></div>
+          <div class="controls" hidden>
+            <input type="range" id="range" min="0" max="100" value="50" aria-label="画面中试玩版占比" />
+            <div class="rule" aria-hidden="true"><span>‹›</span></div>
+          </div>
+        </div>
+        <div class="step">
+          <div class="row">
+            <button aria-label="上一个">←</button><span></span><button aria-label="下一个">→</button>
+          </div>
+          <div class="switch" role="group" aria-label="对照方式">
+            <button aria-pressed="true">并排看</button><button aria-pressed="false">拖动对照</button>
+          </div>
+        </div>
+      </article>
+    </main>
+    <footer>
+      <span>两版模型均取自游戏渲染，按相同视角与光线展示。</span
+      ><a href="../release/游戏手册.html#views">完整相册 ↗</a>
+    </footer>
+    <script>
+      const views = [
+        ['正面', '小苏 · 绵毛水苏', '长叶从头顶舒展开来，粉色叶脉一直伸到叶尖。眼里留了两点窗光。'],
+        [
+          '侧面',
+          '小苏 · 背上邮包',
+          '邮包贴着肚子，背带从肩头顺着身体绕到身后。迈步时，小短靴从叶片下露出来。',
+        ],
+        ['背面', '小苏 · 接住一滴露', '叶尖一层层盖住背带。小玻璃瓶挂在腰后，背对镜头也看得见里面的糖浆。'],
+        ['开花', '小苏 · 花开在零点', '紫色花穗从两片长叶之间探出头。每一朵小花都朝着略微不同的方向。'],
+        [
+          '豆点',
+          '豆点 · 红围巾',
+          '把围巾在下巴边松松绕一圈，给圆滚滚的身体留点空间。头顶那颗小果子还没睡醒。',
+        ],
+        [
+          '麦粒',
+          '麦粒 · 蓝领结',
+          '金黄的麦穗一对一对往上长。蓝色领结收在肚子前面，走起路来两只小手一边摆一下。',
+        ],
+        ['蒲绒', '蒲绒 · 一朵小云', '轻轻弯起的细茎撑起一朵蓬松的小云。低头看书时，紫色蝴蝶结就藏在云底下。'],
+        ['折页', '折页 · 纸蝴蝶', '纸翼沿着中线轻轻弯起，翼尖从浅蓝过渡到淡紫。它会陪小苏穿过整张书桌。'],
+      ]
+      const $ = (s) => document.querySelector(s),
+        all = (s) => [...document.querySelectorAll(s)],
+        fmt = (n) => String(n).padStart(2, '0')
+      let i = 0
+      const stage = $('.stage'),
+        range = $('#range')
+      views.forEach(([name], k) => {
+        const item = document.createElement('button')
+        item.innerHTML = `<small>${fmt(k + 1)}</small>${name}`
+        item.onclick = () => show(k)
+        $('.options').append(item)
+      })
+      function show(k) {
+        i = (k + views.length) % views.length
+        const [, title, story] = views[i]
+        all('.options button').forEach((b, j) => b.setAttribute('aria-pressed', i === j))
+        $('.row span').textContent = fmt(i + 1) + ' / ' + fmt(views.length)
+        $('h2').textContent = title
+        $('.notes p').textContent = story
+        all('.portrait img').forEach((img, index) => {
+          img.style.left = -(4.8 + (i % 4) * 96.8) + '%'
+          img.style.top = i < 3 ? '-5%' : i === 3 ? '0%' : '-90%'
+          img.style.clipPath = i < 4 ? 'inset(0 0 50%)' : 'inset(50% 0 0)'
+          img.alt = title + (index ? '，正式版' : '，试玩版')
+        })
+      }
+      function cut() {
+        stage.style.setProperty('--cut', range.value + '%')
+        range.setAttribute(
+          'aria-valuetext',
+          '试玩版 ' + range.value + '%，正式版 ' + (100 - range.value) + '%',
+        )
+      }
+      function mode(split) {
+        stage.classList.toggle('split', split)
+        $('.controls').hidden = !split
+        all('.switch button').forEach((b, k) => b.setAttribute('aria-pressed', Boolean(k) === split))
+        range.value = 50
+        cut()
+        if (split) range.focus({ preventScroll: true })
+      }
+      all('.switch button').forEach((b, k) => (b.onclick = () => mode(Boolean(k))))
+      all('.row button').forEach((b, k) => (b.onclick = () => show(i + (k ? 1 : -1))))
+      range.oninput = cut
+      document.addEventListener('keydown', (event) => {
+        if (event.altKey || event.ctrlKey || event.metaKey) return
+        if (event.key === 'Escape' && stage.classList.contains('split')) {
+          mode(false)
+          $('.switch button').focus()
+          return
+        }
+        if (event.target === range) return
+        if (event.key === 'ArrowLeft' || event.key === 'ArrowRight') {
+          event.preventDefault()
+          show(i + (event.key === 'ArrowRight' ? 1 : -1))
+          if (event.target.closest('.options')) all('.options button')[i].focus()
+        }
+      })
+      show(0)
+    </script>
+  </body>
+</html>
