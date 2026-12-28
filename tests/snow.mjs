@@ -661,4 +661,40 @@ await run('1.0.3/snow', async ({ page, root, note }) => {
     assert(row.reverse < 1e-6)
     assert.equal(row.depthErrors, 0)
   }
+
+  // This last bulb on the post-office route misses the centre ray but can
+  // still fill the top-right of the viewport when running toward the dock.
+  const closeLamp = await page.evaluate(() => {
+    const { w, p } = window.probe
+    const cable = w.ground.props.hanging.find(({ points }) =>
+      points.some((v) => Math.abs(v.x + 86) < 0.001 && Math.abs(v.z - 34.23) < 0.001),
+    )
+    const alpha = []
+    const yaw = 1.66
+    w.s.i = 1
+    w.camera.zoom = 1
+    w.camera.updateProjectionMatrix()
+    p.teleport([-81.12, 0, 34.45], yaw, false)
+    p.len = 6.36
+    p.pitch = 0.31
+    const origin = p.p.clone()
+    for (let i = -50; i <= 50; i++) {
+      p.p.set(origin.x + i * 0.1 * Math.sin(yaw), origin.y, origin.z - i * 0.1 * Math.cos(yaw))
+      p.snap = true
+      p.draw(4, 1 / 60)
+      w.protectView()
+      alpha.push(cable.material.opacity)
+    }
+    return {
+      first: alpha[0],
+      last: alpha.at(-1),
+      close: alpha[50],
+      maxStep: Math.max(...alpha.slice(1).map((a, i) => Math.abs(a - alpha[i]))),
+    }
+  })
+  note('邮局到纸渡口的近景灯串', closeLamp)
+  assert.equal(closeLamp.close, 0)
+  assert.equal(closeLamp.first, 1)
+  assert.equal(closeLamp.last, 1)
+  assert(closeLamp.maxStep < 0.18)
 })

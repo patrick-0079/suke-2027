@@ -189,15 +189,20 @@ export class Vox {
   // whole string as it enters the sightline, leaving its collision untouched.
   protectStrings(camera: T.Vector3, target: T.Vector3) {
     sight.set(camera, target)
+    const clear = 1.8,
+      fade = 1.2
     for (const { material, points, bounds } of this.hanging) {
       let alpha = 1
       sight.closestPointToPoint(bounds.center, true, closest)
-      if (bounds.distanceToPoint(closest) < 1.6) {
+      if (bounds.distanceToPoint(closest) < clear + fade) {
         for (const point of points) {
           const depth = sight.closestPointToPointParameter(point, true)
           sight.at(depth, closest)
           const gap = closest.distanceTo(point) - 0.085 - depth * 0.57
-          alpha = Math.min(alpha, smooth(gap / 0.255))
+          // An off-centre bulb can fill the upper screen without crossing
+          // the focus line. Fade the entire string before it reaches the lens.
+          const lens = smooth((camera.distanceTo(point) - clear) / fade)
+          alpha = Math.min(alpha, lens, smooth(gap / 0.255))
           if (!alpha) break
         }
       }
