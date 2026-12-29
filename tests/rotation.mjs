@@ -160,10 +160,42 @@ await run(
       await loc('#sugar').waitFor()
     }
     await size(412, 765)
+    // Android Chrome can consume the next tap as a fling stop after a fast
+    // stroke. Check the gesture boundary as well as the resulting click.
+    await page.evaluate(() => {
+      const results = (window.deskEvents = { starts: [], seals: 0 })
+      document.addEventListener(
+        'touchstart',
+        (e) => {
+          results.starts.push([e.target.closest('#sugar') ? 'grid' : 'control', e.defaultPrevented])
+        },
+        { passive: true },
+      )
+      document.addEventListener(
+        'click',
+        (e) => {
+          if (e.target.closest('[data-act="seal"]')) results.seals++
+        },
+        true,
+      )
+    })
+    const left = await dot(55),
+      right = await dot(61)
+    await touch('Start', left)
+    await touch('Move', right)
+    await touch('End')
     await direct('.desk [data-act="seal"]')
     await act('send').waitFor()
+    const events = await page.evaluate(() => window.deskEvents)
+    assert.deepEqual(events.starts, [
+      ['grid', true],
+      ['control', false],
+    ])
+    assert.equal(events.seals, 1)
     const s = await save()
     assert.equal(s.mask, s.draft)
+    assert.equal(s.mask.slice(55, 62), '1111111')
+    note('滑动铺糖后立即封信，画板拦截滑动手势，按钮只触发一次并保留最后七格', true)
     note('模拟失焦、切后台和离页后停笔，先前画下的部分可整笔撤销、重做和封信', true)
     note('横竖屏切换后可直接封信、继续画或现在跨年，返回绘制时保留四格月光', true)
   },

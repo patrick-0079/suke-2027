@@ -77,7 +77,7 @@ const [flight, score, lens, layout, legacy, complete, startup, standalone, resta
 const [contacts, snow, shadow, bends, mouse, loudness, rotation] = await Promise.all(
   [
     'contacts/contacts',
-    '1.0.4/snow/log',
+    '1.0.5/snow/log',
     'shadow/log',
     'bends/results',
     'mouse/log',
@@ -291,7 +291,7 @@ if (!preview) {
       mouse.log.some(({ data }) => data?.prevented || data === '浏览器未请求菜单') &&
       photoSize[0] === 1920 &&
       photoSize[1] === 1080 &&
-      rotation.log.length >= 3 &&
+      rotation.log.length >= 4 &&
       rotation.log.every(({ data }) => data === true),
     'Check mouse lock, camera, touch controls and rotation.',
   )
@@ -554,7 +554,7 @@ const measurements = {
   画质: { 本机无头测试首次渲染毫秒: speedLog.log[0].data, 抽样: speed, 自适应: quality },
 }
 const data = {
-  version: '1.0.4',
+  version: '1.0.5',
   game,
   bytes: bytes.length,
   sha256,
@@ -690,7 +690,7 @@ const lines = [
     '小屏与触控',
     `检查 ${count(panels.samples)} 个游戏界面布局样本、${count(status.samples)} 个通知样本与 ${count(measurements.布局.标记)} 个目标标记样本。用 ${board.length} 种窗口尺寸测试糖格放大。` +
       (rotation?.ok
-        ? '在短屏上选择地标，检查前往与关闭按钮。画月时转屏、切后台或取消触控，再核对笔迹与撤销记录。'
+        ? '在短屏上选择地标，检查前往与关闭按钮。画月时转屏、切后台或取消触控，再核对笔迹与撤销记录。快速划过糖格，立即封信，核对最后一笔和按钮触发次数。'
         : ''),
   ],
   [

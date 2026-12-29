@@ -129,6 +129,16 @@ export class MoonDesk {
       ),
     )
     const g = $('sugar')
+    // On Android a fast stroke can start a browser fling that consumes the
+    // next tap. Pointer events paint the grid. Claim only its touch gesture
+    // so buttons, scrolling and text editing outside it stay native.
+    g.addEventListener(
+      'touchstart',
+      (e) => {
+        if (e.cancelable) e.preventDefault()
+      },
+      { passive: false },
+    )
     this.cursor = null
     this.stroke = null
     const locate = (e: PointerEvent) => {

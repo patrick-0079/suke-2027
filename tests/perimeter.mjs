@@ -2,7 +2,7 @@ import { run, saveKey, assert, fs, prod, prefsKey } from './lib.mjs'
 import { createHash } from 'node:crypto'
 // Disposable, offline player context. Make the checkpoints by relocating a
 // fresh test save; screenshots and walks use only the shipped controls.
-await run('1.0.4/views-check', async ({ page, go, save, note, shot, loc, key, click, pause }) => {
+await run('1.0.5/views-check', async ({ page, go, save, note, shot, loc, key, click, pause }) => {
   const hash = createHash('sha256')
     .update(await fs.readFile(prod))
     .digest('hex')
