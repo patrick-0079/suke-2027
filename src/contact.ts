@@ -28,7 +28,8 @@ type Solid = {
   high: number
   planes: Axis[] | null
   source: string
-  strand?: boolean
+  verge?: boolean
+  fades?: boolean
   condition: number
 }
 const active = (c: number, s: Save) => {
@@ -172,7 +173,8 @@ export class ContactMap {
         if (h < 0.047 && (w < 0.21 || d < 0.21)) continue
       } else if (part.plant) continue
       const b = brick(source, x, y, z, w, h, d, ry, rx, rz, condition)
-      if (part.strand !== undefined) b.strand = true
+      if (part.verge) b.verge = true
+      if (part.strand !== undefined || part.pillar !== undefined) b.fades = true
       const minimum = source === 'bank' ? -0.18 : -0.02
       if (b.high <= minimum || b.x - b.w > 135 || b.x + b.w < -135 || b.z - b.d > 100 || b.z + b.d < -100)
         continue
@@ -239,10 +241,12 @@ export class ContactMap {
     if (!list || high <= low) return false
     for (const b of list) {
       if (b.low >= high) break
-      // Whole strings already fade smoothly along the viewing ray.
-      if (view && b.strand) continue
+      // Strings and crystal pillars fade as a unit for the camera only.
+      if (view && b.fades) continue
       const base =
-        view && (b.source === 'surface' || b.source === 'ground' || b.source === 'bank') ? groundLow : low
+        view && (b.verge || b.source === 'surface' || b.source === 'ground' || b.source === 'bank')
+          ? groundLow
+          : low
       if (b.high <= base || (b.condition && !active(b.condition, s))) continue
       if (this.span(b, x, z, radius) && this.bottom < high && this.top > base) return true
     }

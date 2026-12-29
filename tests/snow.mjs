@@ -75,7 +75,7 @@ const desktop = {
   windowEdge: [0, -98, 0, 0.32, 6.36, 20],
 }
 
-await run('1.0.6/snow', async ({ page, root, note }) => {
+await run('1.0.7/snow', async ({ page, root, note }) => {
   const js = (
     await build({
       stdin: { contents: source, resolveDir: process.cwd() },

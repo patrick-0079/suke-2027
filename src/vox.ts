@@ -43,7 +43,9 @@ export function group(parent: T.Object3D, x = 0, y = 0, z = 0) {
   return g
 }
 type Brick = [number, number, number, number, number, number, number, number, number, number] & {
+  verge?: boolean
   strand?: number
+  pillar?: number
   plant?: Plant
 }
 type Plant = {
@@ -127,6 +129,28 @@ export class Vox {
       plant.strength = plant.leanX = plant.leanZ = 0
     }
   }
+  // Keep the four pieces of a crystal together, including the glowing tip.
+  // Samples follow its tilted axis so passing behind the tip is enough.
+  private pillars: {
+    points: T.Vector3[]
+    bounds: T.Sphere
+    parts: { mesh: T.InstancedMesh; solid: T.Material; faded: T.Material }[]
+  }[] = []
+  pillar(start: number) {
+    const points: T.Vector3[] = []
+    for (let i = start; i < this.blocks.length; i++) {
+      const b = this.blocks[i]
+      b.pillar = this.pillars.length
+      const [x, y, z, , h, , , yaw, pitch] = b
+      const n = Math.ceil(h / 0.32)
+      for (let k = 0; k <= n; k++) {
+        const d = h * (k / n - 0.5)
+        const out = d * Math.sin(pitch)
+        points.push(new T.Vector3(x + Math.sin(yaw) * out, y + d * Math.cos(pitch), z + Math.cos(yaw) * out))
+      }
+    }
+    this.pillars.push({ points, bounds: new T.Sphere().setFromPoints(points), parts: [] })
+  }
   private hanging: { material: T.MeshBasicMaterial; points: T.Vector3[]; bounds: T.Sphere }[] = []
   blocks: Brick[] = []
   constructor(
@@ -136,6 +160,9 @@ export class Vox {
   ) {}
   b(x: number, y: number, z: number, w: number, h: number, d: number, c: number, rot = 0, rx = 0, rz = 0) {
     this.blocks.push([x + this.ox, y + this.oy, z + this.oz, w, h, d, c, rot, rx, rz])
+  }
+  roadside(start: number) {
+    for (let i = start; i < this.blocks.length; i++) this.blocks[i].verge = true
   }
   cube(x: number, y: number, z: number, w: number, c: number) {
     this.b(x, y, z, w, w, w, c)
@@ -187,8 +214,28 @@ export class Vox {
   }
   // Cutaway circles break thin lines into floating ends. Instead, fade the
   // whole string as it enters the sightline, leaving its collision untouched.
-  protectStrings(camera: T.Vector3, target: T.Vector3) {
+  protectSight(camera: T.Vector3, target: T.Vector3) {
     sight.set(camera, target)
+    const length = sight.distance()
+    for (const { points, bounds, parts } of this.pillars) {
+      let alpha = 1
+      sight.closestPointToPoint(bounds.center, true, closest)
+      if (bounds.distanceToPoint(closest) < 2.1) {
+        for (const point of points) {
+          const depth = sight.closestPointToPointParameter(point, false)
+          const ahead = (depth - 1) * length
+          if (ahead >= 0.22) continue
+          sight.at(Math.max(0, depth), closest)
+          const gap = closest.distanceTo(point) - 0.68 - 0.55 * depth
+          alpha = Math.min(alpha, Math.max(smooth(gap / 0.54), smooth((ahead + 0.54) / 0.76)))
+          if (!alpha) break
+        }
+      }
+      for (const { mesh, solid, faded } of parts) {
+        mesh.material = alpha === 1 ? solid : faded
+        faded.opacity = alpha
+      }
+    }
     const clear = 1.8,
       fade = 1.2
     for (const { material, points, bounds } of this.hanging) {
@@ -220,7 +267,11 @@ export class Vox {
         b.strand !== undefined
           ? 'c' + b.strand
           : (b[6] > 0xffffff ? 'g' : 'm') +
-            (chunk ? Math.floor(b[0] / chunk) + ':' + Math.floor(b[2] / chunk) : '')
+            (b.pillar !== undefined
+              ? 'p' + b.pillar
+              : chunk
+                ? Math.floor(b[0] / chunk) + ':' + Math.floor(b[2] / chunk)
+                : '')
       if (!groups.has(key)) groups.set(key, [])
       groups.get(key)!.push(b)
     }
@@ -233,6 +284,13 @@ export class Vox {
         this.hanging.push({ material, points, bounds: new T.Sphere().setFromPoints(points) })
       }
       const m = new T.InstancedMesh(cube, material, arr.length)
+      if (arr[0].pillar !== undefined) {
+        const faded = material.clone()
+        faded.onBeforeCompile = material.onBeforeCompile
+        faded.transparent = true
+        faded.depthWrite = false
+        this.pillars[arr[0].pillar].parts.push({ mesh: m, solid: material, faded })
+      }
       let j = 0
       for (const [x, y, z, w, h, d, c, rot, rx, rz] of arr) {
         transform.position.set(x, y, z)

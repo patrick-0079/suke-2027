@@ -4,7 +4,7 @@
   "license": "SEE LICENSE IN LICENSE",
   "homepage": "https://game.sarika.patrick0079.top/",
   "repository": "github:patrick-0079/suke-2027",
-  "version": "1.0.6",
+  "version": "1.0.7",
   "type": "module",
   "scripts": {
     "dev": "node scripts/build.mjs --serve",

@@ -317,6 +317,7 @@ export class Hero {
   head: T.Group
   leaves: T.Group[] = []
   feet: T.Group[] = []
+  shins: T.Mesh[] = []
   paws: T.Group[] = []
   eyes: T.Group
   private crescentEyes: T.Group
@@ -394,6 +395,14 @@ export class Hero {
       )
       boot.egg(0.12 * s, -1.04, 0.593, 1.784, 0.582, 2.36, 0x743f32, { round: 0.78, finish: 0.37 })
       boot.apply(f, 'soft boot')
+      const leg = new Felt()
+      leg.egg(0, 0, 0, 1.46, 1, 1.49, (_x, y) => blend(0xb6bc8c, 0xfff2c7, smooth(0.97 + y)), {
+        round: 0.59,
+        samples: 12,
+      })
+      const shin = leg.apply(f, 'knit sock')
+      shin.visible = false
+      this.shins.push(shin)
       this.feet.push(f)
     }
     this.flask = group(this.head, ...bottle)
@@ -476,13 +485,15 @@ export class Hero {
         foot = this.feet[i],
         paw = this.paws[i]
       const step = Math.max(0, s * p) * speed
+      this.shins[i].visible = false
       foot.scale.y = 1
+      foot.position.x = s * 3.34
       foot.position.y = 1.63 + step * 2.91 + (air ? 0.81 : 0)
       foot.position.z = s * (air ? 2.15 : Math.cos(walk) * speed * 3.46)
       foot.rotation.x = air ? 0.41 : -s * p * speed * 0.31
       foot.rotation.y = 0.105 * s
       foot.rotation.z = 0
-      const lift = !i ? this.arm : 0
+      const lift = !i ? this.arm * (1 - this.fold * 0.93) : 0
       paw.rotation.z = mix(
         paw.rotation.z,
         s * (glide ? 0.98 : water ? 0.423 : 0.32 - 0.17 * s * p * speed + lift * (1.74 + 0.309 * waveMotion)),

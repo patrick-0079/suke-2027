@@ -1071,16 +1071,18 @@ export class Game {
     // across the approach so the marker doesn't jump at eight metres.
     const pinHeight = !goal && s.i === 10 ? 3.65 : 2.45 + 0.67 * smooth((d - 5.5) / 4.5)
     proj.set(x, y + pinHeight, z).project(this.w.camera)
+    // A passed target can still be in front of the lens. Its label would
+    // slide down over the courier as the player walks away.
+    const bearing = delta(p.yaw, Math.atan2(x - px, pz - z))
+    const back = proj.z > 1 || proj.z < -1 || (Math.cos(bearing) < -0.15 && Math.abs(proj.x) < 0.52)
     let X = proj.x,
-      Y = proj.y,
-      back = proj.z > 1 || proj.z < -1,
-      out = back || Math.abs(X) > 0.89 || Math.abs(Y) > 0.78
+      Y = proj.y
+    const out = back || Math.abs(X) > 0.89 || Math.abs(Y) > 0.78
     if (out) {
-      const a = delta(p.yaw, Math.atan2(x - px, pz - z))
-      X = clamp(Math.sin(a) * 1.6, -0.84, 0.84)
+      X = clamp(Math.sin(bearing) * 1.6, -0.84, 0.84)
       Y = back ? -0.39 : clamp(Y, -0.49, 0.49)
-      if (back && Math.abs(X) < 0.52) X = a < 0 ? -0.79 : 0.79
-      el.firstElementChild!.setAttribute('style', 'transform:rotate(' + (a - PI / 2) + 'rad)')
+      if (back && Math.abs(X) < 0.52) X = bearing < 0 ? -0.79 : 0.79
+      el.firstElementChild!.setAttribute('style', 'transform:rotate(' + (bearing - PI / 2) + 'rad)')
     } else el.firstElementChild!.removeAttribute('style')
     el.classList.toggle('away', out)
     this.placePin(el, (1 + X) * innerWidth * 0.5, (1 - Y) * innerHeight * 0.5)
@@ -1621,7 +1623,7 @@ export class Game {
     this.modal(
       'credits',
       dialog(
-        '非官方粉丝作品　·　Web 单机版 1.0.6',
+        '非官方粉丝作品　·　Web 单机版 1.0.7',
         '今晚，换我们画月亮',
         `<p class="quote">今年最后一封信，寄给一直在收信的人。</p><p>给酥壳 Sarika 和陪她一路走来的大家。小苏是一株绵毛水苏，它想做的事很小，刚好需要一整张书桌的冒险。</p><p class="note">全篇故事、角色和信件皆为同人虚构。游戏里的「寄出」只会点亮窗外的月光，不会把信息发送给任何人。</p><p class="note">第三人称体素冒险　·　Three.js 引擎<br>角色与场景由程序建模，封面为 AI 辅助制作的插画。原创配乐《邮包里的春天》和《窗边的零点》由 Sound 生成，动作与环境音由浏览器实时合成。</p><div class="choices">${button('close', '收好', 'primary')}${source}</div>`,
         'wide',

@@ -1,6 +1,7 @@
 import { seed, PI, TAU, secrets, bookStacks } from './lore'
 import { Vox, group, tint, lamp, flower, signText, glow, letter } from './vox'
 import { Ground } from './land'
+import { radioSteps, windowSteps, rise } from './stairs'
 import { RIVER_LEVEL } from './river'
 const gold = 0xe7a650,
   cream = 0xffefce,
@@ -449,7 +450,9 @@ function library(w: Ground) {
   book(w, 42.5, 49, 21, 14, 3, 6, plum)
   book(w, 76, 49, 28, 14, 0, 2.8, 0x71416c, 1)
   book(w, 76, 49, 28, 14, 2.8, 6, 0xa03d3b, 1)
-  book(w, 64.5, 38.63, 5, 4.84, 0, 6, 0x425288, 1)
+  // The stamp book abuts the red cover at z=42. A slit between their
+  // spines used to let the boots drop through while trapping both shoulders.
+  book(w, 64.5, 39.125, 5, 5.75, 0, 6, 0x425288, 1)
   // The high balcony and two enormous page towers.
   for (let i = 0; i < 5; i++)
     book(
@@ -549,11 +552,11 @@ function radio(w: Ground) {
     }
   }
   // Wide polished eastern steps.
-  for (let i = 0; i < 30; i++) {
-    const y = 9 - i * 0.3,
-      x = 98.72 + 0.6 * i,
-      left = i === 0 ? 98.7 : x - 0.3,
-      right = x + 0.3
+  for (let i = 0; i < radioSteps.count; i++) {
+    const y = 9 - i * rise,
+      x = radioSteps.edge - (radioSteps.count - i - 0.5) * radioSteps.run,
+      left = i === 0 ? 98.7 : x - radioSteps.run / 2,
+      right = x + radioSteps.run / 2
     w.platforms.b(
       (left + right) / 2,
       (y - 0.25) / 2,
@@ -799,11 +802,11 @@ function sill(w: Ground) {
       i * 2 - 0.1,
       w.platforms,
     )
-  for (let i = 0; i < 20; i++) {
-    const z = -74 + i * 0.69,
-      top = 6 - 0.3 * i,
-      back = i ? z - 0.345 : -74.45,
-      front = z + 0.345
+  for (let i = 0; i < windowSteps.count; i++) {
+    const z = windowSteps.edge - (windowSteps.count - i - 0.5) * windowSteps.run,
+      top = 6 - rise * i,
+      back = i ? z - windowSteps.run / 2 : -74.45,
+      front = z + windowSteps.run / 2
     w.platforms.b(
       0,
       (top - 0.21) / 2,
@@ -1159,12 +1162,13 @@ function wishHouse(w: Ground, x: number, z: number, r: () => number) {
 function crystalGrove(w: Ground, x: number, z: number, r: () => number) {
   const v = w.props,
     tilt = 0.18
-  // Fold the eastern arc inward to clear the radio's west wall.
+  // The west wall of the radio starts at x=59. Leave room for the
+  // whole satchel even when landing alongside a tilted crystal.
   const east = [
-    [2.68, 5.38],
-    [3.69, 4.04],
-    [3.57, 2.34],
-    [3.52, 0.52],
+    [1.88, 5.52],
+    [2.33, 3.91],
+    [2.38, 2.22],
+    [2.45, 0.54],
   ]
   for (let j = 0; j < 19; j++) {
     const h = 1.7 + 5 * r()
@@ -1191,10 +1195,12 @@ function crystalGrove(w: Ground, x: number, z: number, r: () => number) {
         tilt,
       )
     }
+    const first = v.blocks.length
     layer(-0.19, 0.93, h - 0.08, j % 2 ? 0x8dd5e0 : 0x6399c7)
     layer(h / 2 - 0.098, 0.731, 0.264, 0x9eebf3)
     layer(h / 2 + 0.145, 0.47, 0.222, lamp(0xbdeeff))
     layer(h / 2 + 0.339, 0.236, 0.166, lamp(0xe5ffff))
+    v.pillar(first)
     const offset = (0.85 - h / 2) * Math.tan(tilt)
     w.patch(u + offset * Math.sin(a), b + offset * Math.cos(a), 0.95, 0.95, h)
   }
@@ -1332,10 +1338,21 @@ function outposts(w: Ground) {
     const y = w.get(x, z)
     w.platforms.disk(x, y + 0.042, z, 1.53, 0.116, 0x80624f, 0.25)
     w.platforms.disk(x, y + 0.119, z, 1.49, 0.038, 0xefc65e, 0.22, 1.21)
-    const spread = i === 11 ? 3.22 : i === 6 ? 2.55 : 2
-    for (const a of [-1, 1]) {
-      if (i === 6 && a === 1) w.lantern(x + 3.29, y, z - 3.03, 0.74)
-      else w.lantern(x + a * spread, y, z - (i === 11 ? 1.21 : 1.71), 0.74)
+    if (i === 6) {
+      // The lens can pass between these crystals. Set the two entry lights
+      // into the flagstones so their hoods cannot hide the courier on a turn.
+      for (const [u, b] of [
+        [x - 2.55, z - 1.71],
+        [x + 3.29, z - 3.03],
+      ]) {
+        w.platforms.b(u, y + 0.019, b, 0.74, 0.092, 0.74, 0x43506e)
+        w.platforms.b(u, y + 0.077, b, 0.59, 0.026, 0.59, gold)
+        w.platforms.b(u, y + 0.094, b, 0.5, 0.016, 0.5, lamp(0xffe398))
+        w.sunLights.push(glow(w.root, u, y + 0.19, b, 1.76, 0xffbd5b, 0.45))
+      }
+    } else {
+      const spread = i === 11 ? 3.22 : 2
+      for (const a of [-1, 1]) w.lantern(x + a * spread, y, z - (i === 11 ? 1.21 : 1.71), 0.74)
     }
     if (i === 5) w.sign(x + 3.53, y + 0.392, z - 2.414, name, -0.08)
     else if (i === 6) w.sign(x + 1.31, y, z - 3.91, name, -0.24)

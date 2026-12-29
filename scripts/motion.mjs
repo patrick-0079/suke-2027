@@ -8,10 +8,10 @@ const hash = async (file) =>
 const lens = 'motion-final'
 const fps = 60
 const signature = await hash(prod)
-const out = 'output/沿河实机复查-v1.0.6.mp4'
+const out = 'output/沿河实机复查-v1.0.7.mp4'
 // A fixed clock gives each pass the same terrain, cast positions and physics ticks.
 const lengths = [270, 330, 360]
-await run('1.0.6/' + lens, async ({ page, go, click, note, root }) => {
+await run('1.0.7/' + lens, async ({ page, go, click, note, root }) => {
   await page.setViewportSize({ width: 1280, height: 720 })
   await go(debug)
   await click('play')

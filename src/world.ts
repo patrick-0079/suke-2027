@@ -161,7 +161,7 @@ export class World {
     if (skip) this.chase.reset()
     const view = skip
       ? { angle: pitch, yaw, reach: D }
-      : this.chase.fit(this.ground, c, p, baseY, yaw, pitch + lift, y, D, dt, snap, this.hero.flower.visible)
+      : this.chase.fit(this.ground, c, p, baseY, yaw, pitch, y, D, dt, snap, this.hero.flower.visible, lift)
     const angle = view.angle,
       L = view.reach
     c.userData.dist = L
@@ -603,17 +603,17 @@ export class World {
   protectView() {
     aimPoint.value.copy(this.position)
     aimPoint.value.y += 1.02
-    this.ground.props.protectStrings(this.camera.position, aimPoint.value)
+    this.ground.props.protectSight(this.camera.position, aimPoint.value)
   }
   // The pickup may still be within reach after the courier runs past it.
   // Clear the view without changing its interaction radius or collected flag.
-  private clearMarkers(markers: T.Group[]) {
-    for (const marker of markers) {
-      if (!marker.visible) continue
-      markerSight.closestPointToPoint(marker.position, true, vec)
-      const gap = vec.distanceTo(marker.position)
-      if (gap < 2) marker.scale.multiplyScalar(smooth((gap - 1.12) / 0.88))
-    }
+  private clearMarker(marker: T.Group) {
+    if (!marker.visible) return
+    const t = markerSight.closestPointToPointParameter(marker.position, true)
+    const gap = markerSight.at(t, vec).distanceTo(marker.position)
+    // A tiny object next to a close lens can still fill much of the screen.
+    const radius = 1.12 + 0.44 * smooth(1 - t)
+    if (gap < 2) marker.scale.multiplyScalar(smooth((gap - radius) / (2 - radius)))
   }
   draw(t: number, dt: number, dark = this.night, show = false, force = false) {
     const { position: p, renderer: r, weather, ground } = this
@@ -622,8 +622,10 @@ export class World {
     this.stage.step(t, this.s.i, p, this.crew)
     // step restores the animated scale every frame, including after turning.
     markerSight.set(this.camera.position, aimPoint.value)
-    this.clearMarkers(this.stage.rewards)
-    this.clearMarkers(this.stage.coin)
+    for (const marker of this.stage.rewards) this.clearMarker(marker)
+    for (const marker of this.stage.coin) this.clearMarker(marker)
+    this.clearMarker(this.stage.mailbox)
+    this.clearMarker(this.stage.water)
     if (this.plane.visible) this.stage.sailplane.visible = false
     if (show) {
       this.stage.sign.visible = false

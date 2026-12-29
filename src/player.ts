@@ -1,6 +1,7 @@
 import * as T from 'three'
 import { PI, TAU, mix, clamp, dist, delta, smooth, type Triple, tasks, safePoints, side } from './lore'
 import { bodyRadius, stepHeight } from './contact'
+import { StairStride, flightAt } from './stairs'
 import { pathTo } from './path'
 import type { World } from './world'
 import type { Soundscape } from './sounds'
@@ -55,6 +56,7 @@ export class Traveller {
   followBend: boolean | 'stamp' = false
   snap = true
   lastSafe: Triple | null = null
+  private slideTarget: Triple | null = null
   private glideAway: { x: number; z: number } | null = null
   survived = 0
   wetTip = 0
@@ -228,6 +230,7 @@ export class Traveller {
     if (aim) this.aim(true)
     this.w.hero.base.rotation.y = PI - this.yaw
     this.lastSafe = this.here
+    this.slideTarget = this.glideAway = null
     this.gliding = false
     this.grounded = true
     this.snap = true
@@ -500,7 +503,7 @@ export class Traveller {
     const ease = auto ? 1 : 1 - Math.exp(-dt * (this.grounded ? 19 : 9))
     let dx = Math.sin(a) * speed * f,
       dz = -Math.cos(a) * speed * f
-    if (this.grounded || this.vy > 0) this.glideAway = null
+    if (this.grounded || this.vy > 0) this.slideTarget = this.glideAway = null
     if (this.glideAway) {
       const { x, z } = this.glideAway
       const inward = Math.min(0, x * dx + z * dz)
@@ -510,7 +513,7 @@ export class Traveller {
     this.braking = f < 0.01
     this.vx = mix(this.vx, dx, ease)
     this.vz = mix(this.vz, dz, ease)
-    const step = Math.min(dt, hold / speed)
+    const step = this.slideTarget ? 0 : Math.min(dt, hold / speed)
     const startX = p.x,
       startZ = p.z
     const floor = (x: number, z: number) => g.at(x, z, 0.18, false, p.y)
@@ -580,7 +583,7 @@ export class Traveller {
         this.vy = 0
       }
     }
-    if (!auto && !this.grounded && this.vy < 0 && nextY < p.y && p.y > ground) {
+    if (!this.slideTarget && !auto && !this.grounded && this.vy < 0 && nextY < p.y && p.y > ground) {
       const rim = g.wingLip(p.x, p.z, nextY, ground) ?? g.contacts.lip(p.x, p.z, nextY, ground, this.s)
       if (rim) {
         // Continue down the rounded lower edge. Release even when the player
@@ -589,7 +592,10 @@ export class Traveller {
         const u = clamp(p.x + rim.nx * travel, -limitX, limitX)
         const v = clamp(p.z + rim.nz * travel, -limitZ, limitZ)
         const h = floor(u, v)
-        if (h <= p.y + 0.001 && !g.contacts.climbing && (h >= -0.2 || ground < -0.2)) {
+        const moved = (u - p.x) * rim.nx + (v - p.z) * rim.nz
+        // A branch can point out of the playable area. If the clamp
+        // cancels the motion it must not suspend the fall or block reversal.
+        if (moved > 0.00001 && h <= p.y + 0.001 && !g.contacts.climbing && (h >= -0.2 || ground < -0.2)) {
           p.x = u
           p.z = v
           ground = h
@@ -597,8 +603,8 @@ export class Traveller {
           const inward = Math.min(0, rim.nx * this.vx + rim.nz * this.vz)
           this.vx -= inward * rim.nx
           this.vz -= inward * rim.nz
-          const edge = rim.edge - 0.05 - (rim.gap + travel) ** 2 * 0.736
-          if (nextY < edge && rim.gap + travel < bodyRadius) {
+          const edge = rim.edge - 0.05 - (rim.gap + moved) ** 2 * 0.736
+          if (nextY < edge && rim.gap + moved < bodyRadius) {
             nextY = Math.min(p.y, edge)
             this.vy = Math.max(this.vy, -1.46)
           }
@@ -609,16 +615,23 @@ export class Traveller {
     // when the projected boot position looks free. Test the *next* height
     // before entering that gap, while a nearby tread is still usable.
     let sliding = false
-    if (!this.grounded && this.vy <= 0 && ground >= -0.2) {
+    let trapped = false
+    if (this.slideTarget || (!this.grounded && this.vy <= 0 && ground >= -0.2)) {
       const below = !auto && nextY <= ground + stepHeight + 0.06 ? ground : Math.max(nextY, ground)
       const landed = g.at(p.x, p.z, 0.18, false, below)
       if (
+        this.slideTarget ||
         g.contacts.climbing ||
         landed > p.y + 0.001 ||
         (below === ground && Math.abs(landed - ground) > 0.001)
       ) {
+        // Commit to a single clear spot. Re-picking it every substep lets
+        // a sloping wall push the courier straight back to the previous one.
         const clear =
-          this.landing([p.x, ground, p.z], p.y + 0.001) ?? this.landing([p.x, ground, p.z], p.y + stepHeight)
+          this.slideTarget ??
+          this.landing([p.x, ground, p.z], p.y + 0.001) ??
+          this.landing([p.x, ground, p.z], p.y + stepHeight)
+        this.slideTarget = null
         if (clear) {
           const length = dist(p.x, p.z, clear[0], clear[2])
           if (length > 0.001) {
@@ -628,16 +641,26 @@ export class Traveller {
             p.z = mix(p.z, clear[2], k)
             ground = floor(p.x, p.z)
             if (k < 1) {
+              this.slideTarget = clear
               sliding = true
               nextY = p.y
               this.vx = this.vz = this.vy = 0
             }
           }
+        } else {
+          // There is no way to fit the body between these rims. Don't let
+          // gravity force it through, or save the bottom of the gap as safe.
+          trapped = true
         }
       }
     }
     const wet = ground < -0.2
-    if (!sliding && !wet && (nextY <= ground || (this.grounded && this.vy <= 0 && ground >= p.y - 0.496))) {
+    if (
+      !trapped &&
+      !sliding &&
+      !wet &&
+      (nextY <= ground || (this.grounded && this.vy <= 0 && ground >= p.y - 0.496))
+    ) {
       if (!this.grounded && this.vy < -4.7) this.sound.foot()
       this.grounded = true
       p.y = ground
@@ -648,6 +671,7 @@ export class Traveller {
       p.y = nextY
     }
     if (
+      trapped ||
       (wet && p.y <= ground) ||
       p.y < -2.18 ||
       (p.y < 3.2 &&
@@ -660,8 +684,10 @@ export class Traveller {
     ) {
       this.sound.fall()
       const back = this.lastSafe ?? safePoints[this.s.i]
+      const pitch = this.pitch
       this.teleport(back, this.yaw, false)
       if (this.w.pref.assist && this.bend()) this.aim(true)
+      this.pitch = pitch
       this.lost = 1.5
       this.note('折页接住了你。路和邮包都还在。')
       return
@@ -679,7 +705,7 @@ export class Traveller {
           const y = floor(p.x + x, p.z + z)
           return y > -0.2 && y > p.y - 1
         })
-        if (flat) this.lastSafe = this.here
+        if (flat && Math.abs(floor(p.x, p.z) - p.y) < 0.001 && !g.contacts.climbing) this.lastSafe = this.here
       }
     }
     const v = walk / (dt || 1)
@@ -744,9 +770,18 @@ export class Traveller {
   // The step resolver works at the centre of the body. Match the two boots
   // and the soft lower rosette to the actual tread before the centre crosses
   // the riser. The raised leaves tuck in so the bloom still clears the roof.
-  private brace() {
+  private stairStride = new StairStride()
+  private stanceY = NaN
+  private tuck = 0
+  private brace(dt: number) {
     const { p, w } = this,
       hero = w.hero
+    const stairs = flightAt(p.x, p.y, p.z, this.s.i)
+    if (stairs) {
+      this.stanceY = NaN
+      return this.stairStride.climb(hero, stairs, this.speed, dt, this.snap)
+    }
+    this.stairStride.reset()
     const yaw = hero.base.rotation.y,
       c = Math.cos(yaw),
       s = Math.sin(yaw)
@@ -763,10 +798,21 @@ export class Traveller {
     }
     const lip = w.ground.riser(p.x, p.z, p.y, 0.36)
     const lift = Math.min(lip ? 0.264 : 0.205, Math.max(0, edge - 0.062, lip - 0.045))
-    if (lift) {
-      hero.head.position.y += lift / unit
-      hero.head.scale.y *= 1 - lift / (hero.flower.visible ? 2.18 : 1.86)
+    // A verge has two edges: first a toe meets it, then the capsule
+    // changes height. Interpolate the resulting pose in world space so
+    // neither crossing can add a one-frame impulse to the face or ears.
+    const target = p.y + lift
+    if (this.snap || !Number.isFinite(this.stanceY) || Math.abs(target - this.stanceY) > 0.58) {
+      this.stanceY = target
+      this.tuck = lift
+    } else {
+      const blend = 1 - Math.exp(-dt * 10)
+      this.stanceY = mix(this.stanceY, target, blend)
+      this.tuck = mix(this.tuck, lift, blend)
     }
+    const offset = this.stanceY - p.y
+    hero.head.position.y += offset / unit
+    hero.head.scale.y *= 1 - this.tuck / (hero.flower.visible ? 2.18 : 1.86)
     for (const shoe of hero.feet) {
       const x = shoe.position.x * unit,
         z = (shoe.position.z + 0.63) * unit
@@ -792,13 +838,13 @@ export class Traveller {
         shoe.rotation.x -= s * Math.atan(0.2)
         shoe.rotation.z = c * Math.atan(0.2)
       }
-      const stretch = Math.max(0, lift - h - 0.072)
+      const stretch = Math.max(0, offset - h - 0.072)
       shoe.scale.y = 1 + stretch / 0.174
       shoe.position.y += (stretch * 0.46) / unit
     }
   }
-  // Only the view rides a continuous grade. Keep the capsule, boots, shadow
-  // and saved position on the actual tread. Probe along travel, not camera yaw.
+  // Keep the lens independent of the walking animation. Preview the
+  // connected ground in the direction of travel, regardless of camera yaw.
   private followHeight(dt: number, fixed: boolean) {
     const { p, w } = this
     if (this.snap || fixed) {
@@ -810,14 +856,19 @@ export class Traveller {
     // With no movement input the horizontal velocity decays at 19/s.
     // Limit the preview to the remaining coast to avoid a dip on stopping.
     const span = this.braking ? 1 / 19 : 0.25
+    // After a drop, settle on the landing before looking past its edge.
+    const landing = this.grounded && this.viewSpeedY < -4 && this.floatY > p.y
     const target =
-      this.grounded && this.vx * this.vx + this.vz * this.vz > 0.01
+      this.grounded && !landing && this.vx * this.vx + this.vz * this.vz > 0.01
         ? w.ground.viewGrade(p.x, p.z, p.y, this.vx * span, this.vz * span)
         : p.y
     // Exact critically damped step. Airborne motion has no treads and
     // needs a quicker response to keep the courier framed on long drops.
-    const landing = this.viewSpeedY < -4 && this.floatY > target
-    const rate = this.grounded && !landing ? 14 : 26 + 122 * smooth((4.5 - this.len) / 2)
+    // Follow a long drop more closely as speed increases. Otherwise the
+    // camera can still be a metre above the player after their feet land.
+    const falling = smooth((-this.vy - 3) / 10)
+    const close = smooth((4.5 - Math.min(this.len, w.camera.userData.dist ?? this.len)) / 2)
+    const rate = landing ? 52 : this.grounded ? 14 : 26 + Math.max(66 * falling, 122 * close)
     const decay = Math.exp(-rate * dt)
     const offset = this.floatY - target
     // Absorb the remaining fall speed on landing without overshooting.
@@ -853,8 +904,9 @@ export class Traveller {
     w.hero.cheerful = (photo && this.pose === 'smile') || (ferry > 5.54 && ferry < 6.79)
     // At a tight corner the long soft leaves fold up around the satchel.
     // The probe catches the approaching wall before the tip reaches it.
-    const branch = !this.ride && !show && w.ground.obscures(p.x, p.z, 1.38, p.y + 0.94, p.y + 2.28)
-    const tight = branch && w.ground.obscures(p.x, p.z, 1.08, p.y + 0.94, p.y + 2.28)
+    const crowded = (r: number) => w.ground.obscures(p.x, p.z, r, p.y + 0.94, p.y + 2.28, p.y + 0.94, false)
+    const branch = !this.ride && !show && crowded(1.38)
+    const tight = branch && crowded(1.08)
     w.hero.fold = tight ? 1 : mix(w.hero.fold, branch ? 1 : 0, 1 - Math.exp(-dt * (branch ? 27 : 9)))
     w.hero.pose(
       t,
@@ -869,7 +921,11 @@ export class Traveller {
       this.bloomPreview && (this.s.i >= 21 || show) ? 1 : 0,
       dt,
     )
-    if (this.grounded && !w.bench && !high && !show && !this.ride) this.brace()
+    if (this.grounded && !w.bench && !high && !show && !this.ride) this.brace(dt)
+    else {
+      this.stairStride.reset()
+      this.stanceY = NaN
+    }
     if (w.bench) {
       w.hero.head.position.y -= 1.09
       for (const foot of w.hero.feet) {
@@ -957,7 +1013,7 @@ export class Traveller {
           this.yaw,
           Math.min(1.28, this.pitch + this.partyBack * 0.037),
           l,
-          this.snap || together,
+          (this.snap && !this.lost) || together,
           dt,
           this.ride !== null,
           this.floatY,

@@ -11,7 +11,7 @@ project = Path(__file__).resolve().parents[1]
 assets = project / 'release'
 report = json.loads((assets / '验收数据.json').read_text(encoding='utf8'))
 title = '今晚换我们画月亮'
-destination = project / (title + '-Web单机版-v1.0.6.zip')
+destination = project / (title + '-Web单机版-v1.0.7.zip')
 
 
 def require(ok, reason):
@@ -24,7 +24,7 @@ def sha(file):
 
 
 require(report['sha256'] == sha(assets / report['game']), 'The game changed after acceptance.')
-require(report['version'] == '1.0.6', 'Unexpected game version.')
+require(report['version'] == '1.0.7', 'Unexpected game version.')
 require(report['video']['sha256'] == sha(assets / (title + '-实机短片.mp4')), 'Video changed.')
 require(len(report['tests']) == 2 and all(
     result['ok'] and result['release'] == report['sha256']

@@ -1,8 +1,9 @@
 import * as T from 'three'
 import { ContactMap, PaperDeck, bodyHeight, bodyRadius, soleRadius, wingRadius, stepHeight } from './contact'
-import { dist, clamp, seed, PI, TAU, mix, secrets, bookStacks, side, type Save } from './lore'
+import { dist, clamp, seed, PI, TAU, mix, smooth, secrets, bookStacks, side, type Save } from './lore'
 import { Vox, tint, flower, lantern, signText, glow } from './vox'
 import { buildRiver, RIVER_LEVEL } from './river'
+import { bookSteps, rise } from './stairs'
 export const roads: number[][][] = [
   [
     [-120, 61],
@@ -314,16 +315,20 @@ export class Ground {
   }
   // Interpolate the centres of the 2m ground tiles for a low, upward
   // looking camera. The final visibility test still uses the solid edges.
-  lensGround(x: number, z: number) {
+  lensGround(x: number, z: number, floor: number) {
     const u = 2 * Math.floor(x / 2)
     const v = 2 * Math.floor((z - 1) / 2) + 1
     const row = (b: number) => mix(this.surface(u, b), this.surface(u + 2, b), (x - u) / 2)
-    return mix(row(v), row(v + 2), (z - v) / 2)
+    const ground = mix(row(v), row(v + 2), (z - v) / 2)
+    // Reserve one continuous lane for a low lens over the little roadside
+    // lanterns. Resolving their caps one at a time pumps the zoom and pitch.
+    const roadside = smooth((7.5 - trail(x, z)) / 3)
+    return mix(ground, Math.max(ground, Math.min(floor, ground + 0.5) + 0.64), roadside)
   }
   // Camera volume checks use heights at both ends of a line of sight.
   // An overhead stair is a ceiling, not a wall extending to the ground.
-  obscures(x: number, z: number, r: number, low: number, top: number, bottom = low) {
-    if (this.contacts.intersects(x, z, r, low, top, this.save, true, bottom)) return true
+  obscures(x: number, z: number, r: number, low: number, top: number, bottom = low, view = true) {
+    if (this.contacts.intersects(x, z, r, low, top, this.save, view, bottom)) return true
     const deck = this.overpass(x, z, r)
     if (deck > -Infinity && bottom < deck + 0.08 && top > deck - 0.51) return true
     if (x > 52.7 && x < 62.3 && top > 5.8 && bottom < 6.14 && this.at(x, z, r) >= 6) return true
@@ -346,10 +351,10 @@ export class Ground {
       const top = rim ? 0.103 : 0.0345
       return this.save.i >= 6 ? (x - 2) * 0.2 + top * Math.hypot(1, 0.2) : top
     }
-    if (this.save.i >= 8 && z < 44 && z >= 18 && Math.abs(x - 79) <= 4.23 + r) {
+    if (this.save.i >= 8 && z < bookSteps.edge && z >= 18 && Math.abs(x - 79) <= 4.23 + r) {
       const dx = Math.abs(x - 79)
       const runner = Math.abs(dx - 1.12) < 0.055 ? 0.056 : dx < 1.31 ? 0.0435 : 0
-      return 6 + Math.ceil((44 - z) / 0.65) * 0.3 + runner
+      return bookSteps.base + Math.ceil((bookSteps.edge - z) / bookSteps.run) * rise + runner
     }
     return -Infinity
   }
@@ -413,7 +418,9 @@ export class Ground {
       y += 2.39 * s + extension
       v.b(x, y, z, 0.64 * s, 0.21 * s, 0.65 * s, 0xde9a40)
     }
+    const first = v.blocks.length
     lantern(v, x, y, z, s)
+    if (!tall && s <= 0.72) v.roadside(first)
     this.sunLights.push(glow(this.root, x, y + 0.55 * s, z, 3 * s, 0xffb44d, 0.39))
   }
   sign(x: number, y: number, z: number, title: string, rot = 0) {
@@ -685,6 +692,7 @@ export class Ground {
                 if (retired || onDetour(X, Z, 2.85) || !space(X, Z, 0.69)) continue
                 const base = this.get(X, Z),
                   h = 0.245 + shade * 0.04
+                const first = this.props.blocks.length
                 this.props.b(
                   X,
                   base + h / 2 - 0.005,
@@ -695,6 +703,7 @@ export class Ground {
                   tint(0x72914c, 0.9 + shade * 0.26),
                   Math.atan2(z0 - z1, x1 - x0),
                 )
+                this.props.roadside(first)
                 if (bloom) flower(this.detail, X, base + h - 0.006, Z, bloom, color)
               }
           }
@@ -754,7 +763,11 @@ export class Ground {
     if (!visible && !style) return
     const v = visible ? this.props : new Vox(),
       r = this.rng,
-      w = h * 0.31
+      // Trim the fir canopy before it meets the edge of the playable map.
+      // A falling courier needs a full shoulder's width outside the branches.
+      w = style
+        ? h * 0.31
+        : Math.min(h * 0.31, Math.max(0.88, Math.min(132.98 - Math.abs(x), 97.98 - Math.abs(z)) / 1.105))
     // The trunk can stand on the low side of a snow terrace. Size its
     // clear stem against the highest walkable tile under the entire crown.
     const radius = h * (style ? 0.42 : 0.343) + bodyRadius

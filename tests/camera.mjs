@@ -63,18 +63,41 @@ for(let [i,k] of secrets.entries())cases.push({id:'leaf'+i,i:21,xyz:[k[0],0,k[1]
 // Approach a pickup, pass it by one step, then turn back. Measure real
 // hero pixels, and ensure the uncollected marker comes back at full size.
 window.pickups=()=>{
- configure(7)
  const results=[]
- for(const [id,marker,xyz,yaw] of [
-  ['stamp',w.stage.rewards[1],[65.96,6,38.35],1.25],
-  ['leaf',w.stage.coin[0],[-116.6,0,65],Math.PI/2]
+ for(const [id,chapter,marker,xyz,yaw] of [
+  ['stamp',7,w.stage.rewards[1],[65.96,6,38.35],1.25],
+  ['leaf',7,w.stage.coin[0],[-116.6,0,65],Math.PI/2],
+  ['letter',14,w.stage.mailbox,[-5.85,.45,-38],-Math.PI/2],
+  ['dew',2,w.stage.water,[-22,0,46.88],Math.PI]
  ]){
+  configure(chapter)
   for(const direction of [0,Math.PI,0]){
    p.teleport(xyz,yaw+direction,false);p.pitch=.21
    p.draw(1.06,1)
    w.draw(1.06,1/30,w.night,false,true)
    const [ratio,size,feet]=visibility()
    results.push({id,front:!!direction,ratio,size,feet,visible:marker.visible,scale:marker.scale.x})
+  }
+ }
+ return results
+}
+// Sweep past both leaning west pillars, including the low reverse view.
+// The physical collider stays put. The rendered crystal must give way to
+// the courier, then return as soon as the line of sight clears.
+window.crystalViews=()=>{
+ configure(2)
+ s.stars=79
+ const results=[]
+ for(const [x,z,start] of [[49.75,-78.61,1.499],[49.866,-78.755,2.655]]){
+  p.teleport([x,0,z],start,false)
+  p.pitch=-.122;p.len=6.36
+  for(let j=0;j<36;j++){
+   p.yaw=start+Math.PI*j/18
+   p.draw(j/60,1/60)
+   w.draw(4+j/60,1/60,w.night,false,true)
+   const [ratio,size,feet,dist]=visibility()
+   const opacity=w.ground.props.pillars.map(({parts})=>parts[0].mesh.material.opacity)
+   results.push({x,z,j,ratio,size,feet,dist,opacity,tilt:c.userData.lift})
   }
  }
  return results
@@ -118,7 +141,7 @@ await run(name, async ({ page, root, note }) => {
   for (let i = 0; i < n; i++) angles.push(...(await page.evaluate((i) => window.probe(i, 8), i)))
   note('angles', angles.length)
   const pickups = await page.evaluate(() => window.pickups())
-  note('跑过邮票和叶印后转身，再转回来', pickups)
+  note('跑过邮票、叶印、信封和露珠后转身，再转回来', pickups)
   await fs.writeFile(path.join(root, 'visibility.json'), JSON.stringify({ angles, rides, pickups }, null, 1))
   for (const item of pickups) {
     assert(item.visible && item.ratio >= 95 && item.feet === 0, JSON.stringify(item))
@@ -139,6 +162,13 @@ await run(name, async ({ page, root, note }) => {
         matches.slice(0, 30).map((x) => x.id + ':' + x.ratio + '%'),
       )
     }
+  }
+  const crystals = await page.evaluate(() => window.crystalViews())
+  await fs.writeFile(path.join(root, 'crystals.json'), JSON.stringify(crystals, null, 2))
+  note('蓝晶雪林贴柱转身', { views: crystals.length, minimum: Math.min(...crystals.map((v) => v.ratio)) })
+  for (const v of crystals) assert(v.ratio >= 90 && v.feet === 0 && v.size >= 107, JSON.stringify(v))
+  for (const [index, opacity] of crystals[0].opacity.entries()) {
+    if (opacity < 0.99) assert(crystals.some((v) => v.opacity[index] === 1))
   }
   const sweeps = await page.evaluate(() => window.checkOrbit())
   await fs.writeFile(path.join(root, 'orbits.json'), JSON.stringify(sweeps, null, 2))

@@ -61,6 +61,18 @@ const [
   ].map(read),
 )
 const orbits = await read('camera/orbits')
+const [stride, stairs, gaps, sightlines, crystals] = await Promise.all(
+  [
+    'stair-pose-current/summary',
+    'stair-pose-current/log',
+    'book-gaps/log',
+    'sightlines/log',
+    'camera/crystals',
+  ].map(readCheck),
+)
+const crossings = gaps?.log[0]?.data
+const falls = gaps?.log[1]?.data
+const sightRuns = sightlines?.log.reduce((n, row) => n + row.data.length, 0)
 const [flight, score, lens, layout, legacy, complete, startup, standalone, restart] = await Promise.all(
   [
     'flight/log',
@@ -77,7 +89,7 @@ const [flight, score, lens, layout, legacy, complete, startup, standalone, resta
 const [contacts, snow, shadow, bends, mouse, loudness, rotation] = await Promise.all(
   [
     'contacts/contacts',
-    '1.0.6/snow/log',
+    '1.0.7/snow/log',
     'shadow/log',
     'bends/results',
     'mouse/log',
@@ -143,6 +155,9 @@ if (!preview) {
     'snow',
     'shadow',
     'bends',
+    'sightlines',
+    'stair-pose',
+    'book-gaps',
     'mouse',
     'loudness',
     'rotation',
@@ -162,12 +177,24 @@ if (!preview) {
     rotation,
     cues,
     companionShots,
+    stairs,
+    gaps,
+    sightlines,
     fireworks,
   }))
     assert(
       result.ok && !result.errors.length && !result.network.length && result.log.length,
       'Incomplete or failed ' + name + ' check.',
     )
+  assert(
+    stride?.frames > 0 &&
+      !stride.failures.length &&
+      crossings?.length >= 72 &&
+      falls?.length >= 30 &&
+      sightRuns >= 194 &&
+      crystals?.length >= 72,
+    'Check stair animation, close-up camera paths and landings.',
+  )
   assert(
     ice?.starts > 175 &&
       ice.returned === ice.starts &&
@@ -527,7 +554,17 @@ const measurements = {
   合照取景: groupView,
   就近提示: cues?.log,
   年份可见性: year && { 逐格检查数: yearSamples, 机位与时刻: year },
+  书山与台阶: {
+    过书缝: crossings?.length,
+    落地和脱困: falls?.length,
+    站姿和步态: stride?.summary.length,
+    动作帧数: stride?.frames,
+    动作异常: stride?.failures.length,
+  },
   视野: {
+    跟随镜头路线: sightRuns,
+    蓝晶雪林视角: crystals?.length,
+    蓝晶雪林最低可见比例百分比: crystals && Math.min(...crystals.map((r) => r.ratio)),
     地面: cam.angles.length,
     飞行: cam.rides.length,
     环绕位置: orbits.length,
@@ -561,7 +598,7 @@ const measurements = {
   画质: { 本机无头测试首次渲染毫秒: speedLog.log[0].data, 抽样: speed, 自适应: quality },
 }
 const data = {
-  version: '1.0.6',
+  version: '1.0.7',
   game,
   bytes: bytes.length,
   sha256,
@@ -636,6 +673,18 @@ const lines = [
     '连续阴影',
     shadowRuns.length && waiting
       ? `在奔跑、跳跃、上下楼梯和站上纸飞机等 ${shadowRuns.length} 组场景中逐帧检查阴影。标准与高清画质共 ${shadowFrames - lightFrames} 帧，轻量画质 ${lightFrames} 帧。另用 ${waiting.frames} 帧检查待渡和月盘旁的伙伴让路与站位。`
+      : pending,
+  ],
+  [
+    '书山与台阶',
+    stride && crossings && falls
+      ? `在红蓝书面之间双向走、跑和跳，共 ${crossings.length} 次，另测 ${falls.length} 组落地与脱困。检查 ${stride.summary.length} 组站姿和步态，共 ${count(stride.frames)} 帧，核对小苏的脸、叶尖和靴子与台阶的位置。`
+      : pending,
+  ],
+  [
+    '跟随镜头',
+    sightRuns && crystals
+      ? `在花坛、矮灯、路牌、渡口、窗台、雪林、静音海和电台测了 ${sightRuns} 组镜头，检查自动转角、近景拉远、松键后的稳定性和信封遮挡。另在蓝晶雪林转动镜头，用 ${crystals.length} 个近景核对水晶遮挡。`
       : pending,
   ],
   [

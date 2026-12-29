@@ -43,12 +43,14 @@ export class ChaseView {
       camera.updateProjectionMatrix()
     }
   }
+  private manual = 0
   private pitch = 0
   private heading = 0
   private steering = 0
   private rate = 0
   private targetHeight = 0
   private reach = 0
+  private outward = 0
   private aimY = 0
   private tallest = 0
   private eye = 0
@@ -59,7 +61,7 @@ export class ChaseView {
   // Find the longest unbroken ray, including the space below the focus
   // point. Shortening a boom also moves its focus down, so check the new
   // eye position before committing to the shorter ray.
-  private ray(g: Ground, yaw: number, angle: number, distance: number, tight: boolean) {
+  private ray(g: Ground, yaw: number, angle: number, distance: number, tight: boolean, padding = 0) {
     const sy = Math.sin(yaw),
       cy = Math.cos(yaw)
     const flat = Math.cos(angle),
@@ -67,10 +69,11 @@ export class ChaseView {
     const sx = -sy * flat,
       sz = cy * flat
     const eye = Math.min(this.aimY, this.targetHeight + 0.62 + distance * 0.2) + rise * distance
+    // A verge, a kerb and a tread can all meet the boots. None of them
+    // obstructs the body. Taper the clearance to the *actual* lens volume,
+    // so a low camera still cannot pass through a raised flower bed.
     const low = this.floor + (tight ? 0.38 : 0.155)
-    // A step may rise beneath the near end of the cone. Allow it to
-    // cover a boot, while still testing props all the way down to the feet.
-    const ground = this.floor + (tight ? 0.81 : 0.68)
+    const ground = this.floor + (tight ? 0.94 : 0.88)
     const high = this.floor + (tight ? 1.72 : this.tallest)
     const count = Math.ceil(distance / 0.185)
     const near = tight ? 0.354 : 0.567
@@ -81,7 +84,7 @@ export class ChaseView {
         z = this.z + sz * k
       const bottom = mix(low, eye - this.eye, t)
       const top = mix(high, eye + this.eye, t)
-      if (g.obscures(x, z, mix(near, this.eye, t), bottom, top, mix(ground, eye - this.eye, t)))
+      if (g.obscures(x, z, mix(near, this.eye, t) + padding, bottom, top, mix(ground, eye - this.eye, t)))
         return Math.max(0, k - 0.229)
     }
     return distance
@@ -99,7 +102,14 @@ export class ChaseView {
     dt: number,
     snap: boolean,
     bloom: boolean,
+    friendLift: number,
   ) {
+    // Only damp corrections from the scenery. Reserve the full player's
+    // vertical input so mouse movement and photo controls stay responsive.
+    const manual = Math.abs(pitch - this.manual)
+    this.manual = pitch
+    // A companion crossing the sightline is automatic framing, not mouse input.
+    pitch += friendLift
     this.x = origin.x
     this.z = origin.z
     this.floor = origin.y
@@ -108,7 +118,11 @@ export class ChaseView {
     this.tallest = bloom ? 2.296 : 2.055
     this.eye = Math.max(0.155, Math.min(0.26, 0.064 + 0.046 * c.aspect))
     if (pitch < 0) {
-      const level = g.lensGround(origin.x - distance * Math.sin(yaw), origin.z + distance * Math.cos(yaw))
+      const level = g.lensGround(
+        origin.x - distance * Math.sin(yaw),
+        origin.z + distance * Math.cos(yaw),
+        floor,
+      )
       const aim = Math.min(focusY, floor + 0.62 + 0.2 * distance)
       pitch = Math.max(pitch, Math.asin(clamp((level + this.eye + 0.31 - aim) / distance, -1, 0)))
     }
@@ -133,7 +147,7 @@ export class ChaseView {
       reach = 0
     const tryRay = (angle: number, turn: number, tight = false) => {
       const cost = Math.abs(angle - pitch) + Math.abs(turn) * 1.45 + (tight ? 0.68 : 0)
-      if (cost >= score || angle > 1.545 || angle < -0.58) return
+      if (cost >= score || Math.abs(angle - pitch) > 0.16 || angle > 1.545 || angle < -0.58) return
       let length = this.ray(g, yaw + turn, angle, distance, tight)
       // Short obstructions near the feet can be cleared by lifting a little.
       // Reject a shortened view whose lower eye would run into the obstacle.
@@ -159,24 +173,25 @@ export class ChaseView {
     }
     tryRay(pitch, 0)
     if (score > 0.025) {
-      for (let i = 1; i <= 21 && i * 0.103 < score; i++) {
-        tryRay(pitch + i * 0.103, 0)
-        if (pitch - i * 0.103 >= -0.31) tryRay(pitch - i * 0.103, 0)
+      for (let i = 1; i <= 3 && i * 0.052 < score; i++) {
+        tryRay(pitch + i * 0.052, 0)
+        if (pitch - i * 0.052 >= -0.31) tryRay(pitch - i * 0.052, 0)
       }
-      tryRay(1.542, 0)
     }
     if (reach < Math.min(distance, 3.3)) {
       // An open side is useful in a recess, but turning the view through
       // 180 degrees would invert WASD. Always preserve the requested heading.
-      for (const a of [pitch, 0.1, 0.42, 0.82, 1.26, 1.535]) {
+      for (const a of [pitch, pitch + 0.12, pitch - 0.12]) {
         tryRay(a, 0, true)
         for (const turn of [-0.132, 0.132]) tryRay(a, turn, true)
       }
     }
-    // As the player pans under an overhang, shorten the view *before*
-    // a post arrives at the centre. A clear high line still takes priority.
+    // Reserve a little side clearance before the boom rounds a post.
+    // Waiting for the lens itself to touch can trap a low view between
+    // the post and the floor before the camera has time to move closer.
     const through = (h: number) => {
-      for (const a of [0.14, 0.45, 0.86, 1.21, 1.54]) if (this.ray(g, h, a, 3.2, true) >= 3.2) return true
+      for (const a of [pitch, pitch + 0.15, pitch - 0.15])
+        if (this.ray(g, h, a, 3.2, true, 0.22) >= 3.2) return true
       return false
     }
     const tightAhead =
@@ -187,7 +202,7 @@ export class ChaseView {
       // Directly under a lintel the physical boom may not fit behind the
       // player. Look out along the passage, at the ordinary shoulder height.
       reach = 2.654
-      tilt = clamp(pitch, 0.006, 0.022) - pitch
+      tilt = clamp(0.018 - pitch, -0.21, 0.21)
       side = 0
     }
     reach = Math.max(2.45, Math.min(distance, reach))
@@ -196,8 +211,8 @@ export class ChaseView {
       // time for the spring to clear the obstacle. Never jump across a roof
       // when its nearer opening changes from one side to the other.
       const t = 1 - Math.exp(-dt * 8.75)
-      const limit = 4.12 * dt,
-        distLimit = 13 * dt
+      const limit = 1.15 * dt + manual,
+        distLimit = (confined ? 11.5 : 9.9) * dt
       const a = this.pitch + clamp((pitch + tilt - this.pitch) * t, -limit, limit)
       const u = this.heading + steer
       const b = u + clamp(delta(u, yaw + side) * t, -limit, limit)
@@ -212,7 +227,7 @@ export class ChaseView {
       } else {
         let offset = Infinity
         const tryStep = (h: number, e: number, r: number) => {
-          if (e > 1.542 || e < -0.58 || r < 2.38) return
+          if (e > 1.542 || e < -0.58 || Math.abs(e - pitch) > 0.16 || r < 2.38) return
           const change = Math.abs(h - b) * 1.24 + Math.abs(e - v) * 0.63 + Math.abs(r - d) * 0.192
           if (change >= offset || !clear(h, e, r)) return
           offset = change
@@ -236,9 +251,12 @@ export class ChaseView {
     if (follow) {
       const offset = delta(yaw, this.heading + steer)
       side = offset + clamp(side - offset, -1.44 * dt, 1.44 * dt)
-      const speed = (27.52 * dt) / Math.max(3.2, this.reach)
+      const speed = Math.min((18.28 * dt) / Math.max(3.2, this.reach), 1.15 * dt + manual)
       tilt = this.pitch + clamp(pitch + tilt - this.pitch, -speed, speed) - pitch
-      reach = this.reach + clamp(reach - this.reach, -22 * dt, 22 * dt)
+      // A post can leave the frame on the same step that a boot meets a
+      // verge. Ease out of the close-up without delaying an inward dodge.
+      const release = Math.min(9, this.outward + 72 * dt)
+      reach = this.reach + clamp(reach - this.reach, -13 * dt, release * dt)
     }
     let angle = pitch + tilt
     // The body can fit in less space than a third-person camera. For the
@@ -280,6 +298,7 @@ export class ChaseView {
         c.updateProjectionMatrix()
       }
     }
+    this.outward = follow && dt > 0 ? Math.max(0, (reach - this.reach) / dt) : 0
     this.reach = reach
     this.pitch = angle
     this.heading = yaw + side

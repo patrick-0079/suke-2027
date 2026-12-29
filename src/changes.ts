@@ -2,6 +2,7 @@ import * as T from 'three'
 import { seed, PI, TAU, mix, smooth, tasks, secrets, side, type Save } from './lore'
 import { Vox, group, tint, lamp, flower, lantern, glow, letter, clear } from './vox'
 import { Ground } from './land'
+import { bookSteps, rise } from './stairs'
 import { RIVER_LEVEL } from './river'
 import { paperWing } from './actors'
 
@@ -165,15 +166,15 @@ export class Changes {
     }
     v.buildSurface(this.spoon)
     const brackets = new Vox()
-    for (let j = 0; j < 40; j++) {
-      const z = 44 - (j + 0.5) * 0.65,
-        h = 0.3 * (j + 1)
+    for (let j = 0; j < bookSteps.count; j++) {
+      const z = bookSteps.edge - (j + 0.5) * bookSteps.run,
+        h = rise * (j + 1)
       // The riser, tread, ribbon and trim share boundaries, never faces.
-      v.b(79, h - 0.0975, z, 8.5, 0.195, 0.65, 0xffe3b2)
-      v.b(79, h - 0.35, z, 8.66, 0.31, 0.65, j % 2 ? 0xb58458 : 0xc29460)
-      v.b(79, h + 0.02175, z, 2.62, 0.0435, 0.65, 0xca5042)
+      v.b(79, h - 0.0975, z, 8.5, 0.195, bookSteps.run, 0xffe3b2)
+      v.b(79, h - 0.35, z, 8.66, 0.31, bookSteps.run, j % 2 ? 0xb58458 : 0xc29460)
+      v.b(79, h + 0.02175, z, 2.62, 0.0435, bookSteps.run, 0xca5042)
       for (let a of [-1, 1]) {
-        v.b(79 + a * 1.12, h + 0.04975, z, 0.11, 0.0125, 0.65, gold)
+        v.b(79 + a * 1.12, h + 0.04975, z, 0.11, 0.0125, bookSteps.run, gold)
         if (j % 6 === 1) {
           brackets.b(79 + a * 5.15, h - 0.222, z, 1.8, 0.15, 0.63, 0x965a38)
           brackets.b(79 + a * 5.594, h - 0.0655, z, 0.83, 0.163, 0.68, gold)
@@ -582,9 +583,11 @@ export class Changes {
       }
       m.needsUpdate = true
     }
-    const lift = 1 - smooth((Math.hypot(position.x - at[0], position.z - at[2]) - 0.73) / 0.96)
-    this.mailbox.scale.setScalar(1 - 0.72 * lift)
-    this.water.scale.setScalar(1 - 0.72 * lift)
+    // Move the pickup above the ear tips while the player is approaching.
+    // The renderer clears it from the sightline after the player passes it.
+    const lift = 1 - smooth((Math.hypot(position.x - at[0], position.z - at[2]) - 1.8) / 1.9)
+    this.mailbox.scale.setScalar(1 - 0.64 * lift)
+    this.water.scale.setScalar(1 - 0.64 * lift)
     this.mailbox.visible = i === 0 || i === 14
     this.mailbox.position.set(at[0], at[1] + 1.53 + lift * 1.25 + 0.13 * Math.cos(t * 2), at[2])
     this.mailbox.rotation.y = (i === 14 ? PI / 2 : 0) + Math.sin(t) * 0.13
