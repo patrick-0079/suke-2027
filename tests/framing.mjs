@@ -11,6 +11,14 @@ await run('framing', async ({ page, go, click, root, note, shot }) => {
   })
   const rows = []
   for (const [width, height, touch] of [
+    [320, 480, true],
+    [390, 480, false],
+    [390, 480, true],
+    [412, 412, true],
+    [420, 320, false],
+    [420, 320, true],
+    [568, 232, false],
+    [568, 232, true],
     [520, 320, false],
     [520, 320, true],
     [568, 320, false],
@@ -42,7 +50,8 @@ await run('framing', async ({ page, go, click, root, note, shot }) => {
       [19, true],
       [20, false],
       [20, true],
-      ...(width === 1280 ? [[10, false]] : []),
+      [10, false],
+      [10, true],
     ]) {
       const metrics = await page.evaluate(
         ([step, guide, touch]) => {
@@ -64,25 +73,34 @@ await run('framing', async ({ page, go, click, root, note, shot }) => {
             p.draw(g.t, dt)
           }
           frame()
-          if (step !== 10) {
-            if (guide) p.navigate()
-            else {
-              p.keys.add('KeyW')
-              p.keys.add('ShiftLeft')
-            }
-            for (let i = 0; i < 510; i++) {
-              frame()
-              if (guide ? !p.onRoute : Math.hypot(p.p.x - p.target.at[0], p.p.z - p.target.at[2]) < 1.26)
-                break
-            }
-            p.resetKeys()
+          if (guide) p.navigate()
+          else {
+            p.keys.add('KeyW')
+            p.keys.add('ShiftLeft')
           }
+          for (let i = 0; i < 510; i++) {
+            frame()
+            if (guide ? !p.onRoute : Math.hypot(p.p.x - p.target.at[0], p.p.z - p.target.at[2]) < 1.26)
+              break
+          }
+          p.resetKeys()
           g.updateHud()
           for (let i = 0; i < 44; i++) frame()
           g.updateHud()
           w.draw(g.t, 1 / 30, w.night, false, true)
-          const r = document.getElementById('act').getBoundingClientRect()
-          const all = [p.p, ...w.crew.map((o) => o.position)]
+          const button = document.getElementById('act')
+          const r = button.getBoundingClientRect()
+          const reachable =
+            r.width > 0 &&
+            r.height > 0 &&
+            r.left >= 0 &&
+            r.right <= innerWidth &&
+            (step !== 10 || button.innerText.includes('打开电台')) &&
+            [r.top + 2, r.top + r.height / 2, r.bottom - 2].every((y) =>
+              button.contains(document.elementFromPoint(r.left + r.width / 2, y)),
+            )
+          // 小苏独自飞抵电台，三颗种子仍留在河对岸。
+          const all = step === 10 ? [p.p] : [p.p, ...w.crew.map((o) => o.position)]
           const dims = all.map((pos, j) => {
             const foot = pos.clone().project(w.camera)
             const center = pos.clone()
@@ -107,6 +125,7 @@ await run('framing', async ({ page, go, click, root, note, shot }) => {
           )
           return {
             ok: p.near(p.target.at, p.target.r),
+            reachable,
             at: p.here,
             dim: dims,
             top: r.top,
@@ -121,11 +140,15 @@ await run('framing', async ({ page, go, click, root, note, shot }) => {
       if (!guide || metrics.overlap || metrics.crop) await shot(name, 65)
     }
   }
-  const failures = rows.filter((r) => r.step !== 10 && (!r.ok || r.overlap || r.crop))
+  const failures = rows.filter((r) => !r.ok || !r.reachable || r.overlap || r.crop)
   await fs.writeFile(path.join(root, 'frames.json'), JSON.stringify({ rows, failures }, null, 2))
   note('升风台和月盘抵达时实测四人站位与互动键', {
     checks: rows.filter((r) => r.step !== 10).length,
-    failed: failures.length,
+    failed: failures.filter((r) => r.step !== 10).length,
+  })
+  note('从落地处走到电台开关，检查小苏的站位和互动键', {
+    checks: rows.filter((r) => r.step === 10).length,
+    failed: failures.filter((r) => r.step === 10).length,
   })
   assert.deepEqual(
     failures.map((row) => row.name),

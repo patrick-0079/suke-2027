@@ -77,7 +77,7 @@ const [flight, score, lens, layout, legacy, complete, startup, standalone, resta
 const [contacts, snow, shadow, bends, mouse, loudness, rotation] = await Promise.all(
   [
     'contacts/contacts',
-    '1.0.5/snow/log',
+    '1.0.6/snow/log',
     'shadow/log',
     'bends/results',
     'mouse/log',
@@ -515,7 +515,14 @@ const measurements = {
     三秒混合满音量: mix?.loud,
     三秒混合零音量: mix?.silent,
   },
-  四人同框: { 样本: framing.rows.filter((r) => r.step !== 10).length, 失败: framing.failures.length },
+  四人同框: {
+    样本: framing.rows.filter((r) => r.step !== 10).length,
+    失败: framing.failures.filter((r) => r.step !== 10).length,
+  },
+  电台开关: {
+    样本: framing.rows.filter((r) => r.step === 10).length,
+    失败: framing.failures.filter((r) => r.step === 10).length,
+  },
   同行: party.log[0].data,
   合照取景: groupView,
   就近提示: cues?.log,
@@ -554,7 +561,7 @@ const measurements = {
   画质: { 本机无头测试首次渲染毫秒: speedLog.log[0].data, 抽样: speed, 自适应: quality },
 }
 const data = {
-  version: '1.0.5',
+  version: '1.0.6',
   game,
   bytes: bytes.length,
   sha256,
