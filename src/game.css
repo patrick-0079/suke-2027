@@ -2274,16 +2274,34 @@ select {
     font-size: 13px;
     padding: 7px 3px;
   }
-  .desk .moonSplit {
+  /* Keep the actions below the scrollable editor when the browser's
+     address bar or the keyboard leaves less room than the page expects. */
+  .window.desk:not(.largeGrid) {
+    display: flex;
+    flex-direction: column;
+  }
+  .desk:not(.largeGrid) .moonSplit {
     gap: 11px;
+    min-height: 0;
+    grid-auto-rows: max-content;
+    overflow: auto;
+    overscroll-behavior: contain;
+    scrollbar-width: thin;
+    /* Leave room for the two-pixel rim around the drawing grid. */
+    margin: -3px;
+    padding: 3px;
+  }
+  .desk > .choices {
+    flex-shrink: 0;
   }
   #sugar {
     margin: auto;
-    width: min(86%, 32vh);
+    width: min(86%, 32dvh);
     gap: 2px;
     border-width: 4px;
   }
-  .brushes {
+  .brushes,
+  .brushes.models {
     gap: 3px;
     font-size: 12px;
     justify-content: center;
@@ -2293,8 +2311,8 @@ select {
     font-size: 12px;
   }
   .preview canvas {
-    max-height: 13vh;
-    object-fit: cover;
+    height: 13dvh;
+    object-fit: fill;
   }
   .greeting label {
     margin-top: 6px;
@@ -2360,7 +2378,7 @@ select {
     grid-row: 2;
   }
   .preview canvas {
-    height: 21vh;
+    height: clamp(38px, 100dvh - 247px, 21dvh);
     object-fit: fill;
   }
   .desk .choices {
@@ -2426,8 +2444,36 @@ select {
   .journal .atlas {
     width: min(100%, calc((100dvh - 108px) * 1.35));
   }
-  .preview canvas {
-    height: 20.3vh;
+}
+@media (orientation: landscape) and (max-height: 296px) {
+  .desk #sugar {
+    width: min(100%, max(132px, 100dvh - 136px));
+  }
+}
+@media (orientation: landscape) and (max-height: 279px) {
+  .window.desk {
+    padding-block: 8px;
+  }
+  .desk h2 {
+    margin-bottom: 5px;
+  }
+  .desk .greeting textarea {
+    height: 31px;
+  }
+}
+@media (orientation: landscape) and (max-height: 259px) {
+  .desk:not(.largeGrid) h2 {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+  .desk .preview canvas {
+    width: calc(100% - 35px);
+  }
+  .desk #sugar {
+    width: min(100%, 100dvh - 102px);
   }
 }
 @media (max-width: 630px) and (orientation: portrait) {
@@ -2435,18 +2481,35 @@ select {
     width: 22px;
     height: 22px;
   }
-  .preview canvas {
-    height: 13vh;
-    object-fit: fill;
-  }
   #overlay.layer-roots .steps {
     font-size: 10px;
   }
 }
-@media (max-width: 630px) and (orientation: portrait) and (max-height: 703px) {
+@media (max-width: 630px) and (orientation: portrait) and (max-height: 805px) {
+  .window.desk {
+    padding-block: 14px;
+  }
+  .desk h2 {
+    padding-right: 30px;
+    font-size: 20px;
+    margin: 3px 0 10px;
+  }
+  .desk .brushes {
+    margin-top: 7px;
+  }
+  .desk .preview canvas {
+    height: 11dvh;
+  }
+  .desk .choices {
+    margin-top: 8px;
+  }
+}
+@media (max-width: 630px) and (orientation: portrait) and (max-height: 749px) {
   .desk > .sup {
     display: none;
   }
+}
+@media (max-width: 630px) and (orientation: portrait) and (max-height: 703px) {
   .window.desk {
     padding: 13px 14px;
   }
@@ -2454,11 +2517,11 @@ select {
     font-size: 18px;
     margin: 0 0 10px;
   }
-  .desk .moonSplit {
+  .desk:not(.largeGrid) .moonSplit {
     gap: 7px;
   }
   .desk #sugar {
-    width: min(86%, 30vh);
+    width: min(86%, 30dvh);
   }
   .desk .brushes {
     gap: 5px;
@@ -2468,8 +2531,8 @@ select {
     font-size: 11px;
     min-height: 24px;
   }
-  .preview canvas {
-    height: 10.3vh;
+  .desk .preview canvas {
+    height: 10.3dvh;
   }
   .greeting label {
     font-size: 12px;
@@ -2538,6 +2601,22 @@ select {
   }
 }
 @media (orientation: portrait) and (max-height: 560px) {
+  .window.desk {
+    padding-block: 9px;
+  }
+  .desk h2 {
+    margin: 0 0 7px;
+    font-size: 17px;
+  }
+  .desk .greeting textarea {
+    height: 32px;
+  }
+  .desk .preview canvas {
+    height: clamp(35px, 100dvh - 426px, 10.3dvh);
+  }
+  .desk .brushes {
+    margin-top: 4px;
+  }
   .journal .atlas {
     width: min(91%, max(204px, calc((100dvh - 353px) * 1.35)));
   }
@@ -2841,6 +2920,23 @@ select {
   .layer-sealed .choices {
     grid-area: acts;
     justify-content: center;
+  }
+}
+@media (orientation: landscape) and (max-height: 279px) {
+  .layer-sealed .wide {
+    padding: 8px 14px;
+    grid-template-areas: 'title title' 'pic text' 'pic hint' 'acts acts';
+    row-gap: 2px;
+  }
+  .layer-sealed .sup {
+    display: none;
+  }
+  .layer-sealed .wide h2 {
+    margin: 0 0 4px;
+    font-size: 18px;
+  }
+  .layer-sealed .choices {
+    margin-top: 4px;
   }
 }
 @media (orientation: landscape) and (max-height: 355px) {

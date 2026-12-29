@@ -77,7 +77,7 @@ const [flight, score, lens, layout, legacy, complete, startup, standalone, resta
 const [contacts, snow, shadow, bends, mouse, loudness, rotation] = await Promise.all(
   [
     'contacts/contacts',
-    '1.0.3/snow/log',
+    '1.0.4/snow/log',
     'shadow/log',
     'bends/results',
     'mouse/log',
@@ -554,7 +554,7 @@ const measurements = {
   画质: { 本机无头测试首次渲染毫秒: speedLog.log[0].data, 抽样: speed, 自适应: quality },
 }
 const data = {
-  version: '1.0.3',
+  version: '1.0.4',
   game,
   bytes: bytes.length,
   sha256,

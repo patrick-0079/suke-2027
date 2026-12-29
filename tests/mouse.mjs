@@ -159,6 +159,10 @@ await run(
     note('自由状态点场景也可取信和接露，手帐、剧情、飞行和观景期间释放，返回后恢复', true)
 
     await toggle('free')
+    // The preceding cases request ten locks in quick succession. Edge can
+    // rate-limit the next case on fast machines. Separate the cases here,
+    // keeping the two Esc presses and the next lock request back-to-back.
+    await pause(2100)
     await key('p')
     await loc('#photo').waitFor()
     await state('free')

@@ -60,6 +60,25 @@ for(let i=0;i<tasks.length;i++){cases.push({id:'point'+i,i,xyz:tasks[i].at});cas
 for(let [i,k] of stops.entries())cases.push({id:'stop'+i,i:21,xyz:k.at})
 for(let [i,k] of side.entries())cases.push({id:'side'+i,i:21,xyz:k.at})
 for(let [i,k] of secrets.entries())cases.push({id:'leaf'+i,i:21,xyz:[k[0],0,k[1]]})
+// Approach a pickup, pass it by one step, then turn back. Measure real
+// hero pixels, and ensure the uncollected marker comes back at full size.
+window.pickups=()=>{
+ configure(7)
+ const results=[]
+ for(const [id,marker,xyz,yaw] of [
+  ['stamp',w.stage.rewards[1],[65.96,6,38.35],1.25],
+  ['leaf',w.stage.coin[0],[-116.6,0,65],Math.PI/2]
+ ]){
+  for(const direction of [0,Math.PI,0]){
+   p.teleport(xyz,yaw+direction,false);p.pitch=.21
+   p.draw(1.06,1)
+   w.draw(1.06,1/30,w.night,false,true)
+   const [ratio,size,feet]=visibility()
+   results.push({id,front:!!direction,ratio,size,feet,visible:marker.visible,scale:marker.scale.x})
+  }
+ }
+ return results
+}
 window.cameraCases=cases
 window.checkOrbit=()=> (${orbit.toString()})(w,p,s,configure)
 window.probe=(index,steps)=>{
@@ -98,7 +117,13 @@ await run(name, async ({ page, root, note }) => {
   const n = await page.evaluate(() => window.cameraCases.length)
   for (let i = 0; i < n; i++) angles.push(...(await page.evaluate((i) => window.probe(i, 8), i)))
   note('angles', angles.length)
-  await fs.writeFile(path.join(root, 'visibility.json'), JSON.stringify({ angles, rides }, null, 1))
+  const pickups = await page.evaluate(() => window.pickups())
+  note('跑过邮票和叶印后转身，再转回来', pickups)
+  await fs.writeFile(path.join(root, 'visibility.json'), JSON.stringify({ angles, rides, pickups }, null, 1))
+  for (const item of pickups) {
+    assert(item.visible && item.ratio >= 95 && item.feet === 0, JSON.stringify(item))
+    assert(item.front ? item.scale > 0.98 : item.scale < 0.03, JSON.stringify(item))
+  }
   for (const [key, items] of [
     ['rides', rides],
     ['angles', angles],

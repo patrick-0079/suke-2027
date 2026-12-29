@@ -1,7 +1,7 @@
 import { run, debug, assert, fs, path } from './lib.mjs'
 
-// The player supplies the forward input. Do not press R or ask the automatic
-// guide for a path. Sample real terrain and every solved four-leaf sequence.
+// First walk every solved four-leaf sequence on real terrain without R or a
+// guide. Then take over a guided walk at the fork before the camera catches up.
 await run('bends', async ({ page, go, click, root, note }) => {
   await go(debug)
   await click('play')
@@ -165,14 +165,107 @@ await run('bends', async ({ page, go, click, root, note }) => {
     control.off = !p.followBend
     p.aim(false, true)
     control.manual = p.followBend
+    // The stamp can be the first bridge the traveller grows, a detour in
+    // chapter 7, or a return visit after the credits. A held W used to drop
+    // the courier into the gap between the two arms in all three cases.
+    const fork = (i, from, yaw, stamp = true) => {
+      Object.assign(s, {
+        i,
+        route: i === 6 ? [] : [-1, -1, -1, 0],
+        other: [-1, -2, -3, -4],
+        stamps: 0,
+      })
+      p.teleport(from, yaw, false)
+      if (stamp) f.guideSide(1)
+      else f.lead()
+      if (!p.onRoute) throw Error('No route at the fork')
+    }
+    const soil = [49.874, 6.39, 48.98]
+    f.pref.assist = true
+    for (const [i, stamp] of [
+      [6, true],
+      [7, true],
+      [21, true],
+      [7, false],
+    ])
+      for (const reduced of [true, false])
+        for (const hz of [30, 60, 120])
+          for (const way of ['walk', 'sprint', 'stick'])
+            for (const delay of [0, 0.08, 0.32, 0.66, 1, 1.4]) {
+              const edge = delay === 0 && hz === 120
+              f.pref.reduced = reduced
+              fork(i, edge ? [53.38, 6, 49] : soil, edge ? Math.PI : Math.PI / 2, stamp)
+              const steps = Math.ceil(90 / hz)
+              const tick = () => {
+                for (let j = 0; j < steps; j++) p.update(1 / (hz * steps))
+              }
+              for (let j = 0; j < Math.round(hz * delay); j++) tick()
+              if (way === 'stick') {
+                p.joyY = -0.98
+                p.joyX = 0.1
+                p.joySprint = true
+              } else {
+                p.keys.add('KeyW')
+                if (way === 'sprint') p.keys.add('ShiftLeft')
+              }
+              let result = 'timeout'
+              for (let k = 0; k < 8 * hz; k++) {
+                tick()
+                if (p.onRoute || p.lost || p.p.y < 5.72) {
+                  result = p.onRoute ? 'still guided' : 'fell'
+                  break
+                }
+                if (f.context()[0] === (stamp ? 'side1' : 'quest')) {
+                  result = 'reached'
+                  break
+                }
+              }
+              rows.push({
+                i,
+                reduced,
+                hz,
+                way,
+                delay,
+                via: stamp ? 'fold' : 'red',
+                result,
+                at: p.here,
+              })
+            }
+    f.pref.reduced = false
+    for (const key of ['KeyA', 'KeyD', 'KeyS', 'ArrowLeft', 'ArrowRight', 'jump', 'stick', 'stop', 'off']) {
+      f.pref.assist = key !== 'off'
+      fork(21, soil, Math.PI / 2)
+      p.keys.add('KeyW')
+      p.update(1 / 90)
+      if (key === 'stop') {
+        p.resetKeys()
+        const before = p.here
+        for (let k = 0; k < 45; k++) p.update(1 / 90)
+        control.release = !p.onRoute && Math.hypot(p.p.x - before[0], p.p.z - before[2]) < 0.22
+        continue
+      }
+      p.resetKeys()
+      if (key === 'jump') p.jump()
+      else if (key === 'stick') p.joyX = 0.5
+      else if (key !== 'off') p.keys.add(key)
+      p.update(1 / 90)
+      control['fork-' + key] = !p.onRoute && !p.followBend && p.targetAngle === null
+    }
     return { rows, control }
   })
   const failures = rows.filter((row) => row.result !== 'reached')
   await fs.writeFile(path.join(root, 'results.json'), JSON.stringify({ rows, control, failures }, null, 2))
-  note('邮局、茶雾谷、银匙、书山和两向叶桥只向前走或跑', { total: rows.length, failed: failures.length })
+  note('邮局、茶雾谷、银匙、书山和两向叶桥只向前走或跑', {
+    total: rows.length,
+    failed: failures.length,
+  })
   note('乘书签回土座和从手帐返回两个桥头', {
     stamp: rows.filter((r) => r.via === 'stamp').length,
     map: rows.filter((r) => r.via === 'map').length,
+  })
+  note('前进接手折角和红书签，走跑、摇杆及三种帧率', {
+    fold: rows.filter((r) => r.via === 'fold').length,
+    red: rows.filter((r) => r.via === 'red').length,
   })
   note('手动操作、暂停、关闭辅助和续玩', control)
   assert.deepEqual(failures.slice(0, 2), [])

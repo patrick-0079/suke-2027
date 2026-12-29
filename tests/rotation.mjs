@@ -137,10 +137,35 @@ await run(
     await tap('redo')
     await check([13, 30, 31, 32])
     await tap('zoomGrid')
-    await tap('seal')
+    // Test the visible viewport left by mobile browser controls. Locator.tap
+    // can otherwise scroll the last row into view and mask a clipped button.
+    for (const [width, height] of [
+      [320, 460],
+      [320, 505],
+      [375, 704],
+      [412, 765],
+      [568, 232],
+      [568, 250],
+      [568, 265],
+      [866, 287],
+    ]) {
+      await size(width, height)
+      for (const selector of ['#sugar', '#wish', '#signed', '#print', '.desk .choices [data-act="close"]'])
+        await point(selector)
+      await check([13, 30, 31, 32])
+      await direct('.desk [data-act="seal"]')
+      await act('send').waitFor()
+      await point('.layer-sealed [data-act="send"]')
+      await direct('.layer-sealed [data-act="moon"]')
+      await loc('#sugar').waitFor()
+    }
+    await size(412, 765)
+    await direct('.desk [data-act="seal"]')
+    await act('send').waitFor()
     const s = await save()
     assert.equal(s.mask, s.draft)
     note('模拟失焦、切后台和离页后停笔，先前画下的部分可整笔撤销、重做和封信', true)
+    note('横竖屏切换后可直接封信、继续画或现在跨年，返回绘制时保留四格月光', true)
   },
   { device: { viewport: { width: 320, height: 505 }, isMobile: true, hasTouch: true, deviceScaleFactor: 1 } },
 )

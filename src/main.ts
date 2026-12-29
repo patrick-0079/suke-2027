@@ -106,7 +106,7 @@ export class Game {
   oldPitch = 0
   oldLen = 0
   oldFace = 0
-  private photoBend = false
+  private photoBend: Traveller['followBend'] = false
   private photoTurn: number | null = null
   startPos?: Triple
   tour?: GuideGoal
@@ -1621,7 +1621,7 @@ export class Game {
     this.modal(
       'credits',
       dialog(
-        '非官方粉丝作品　·　Web 单机版 1.0.3',
+        '非官方粉丝作品　·　Web 单机版 1.0.4',
         '今晚，换我们画月亮',
         `<p class="quote">今年最后一封信，寄给一直在收信的人。</p><p>给酥壳 Sarika 和陪她一路走来的大家。小苏是一株绵毛水苏，它想做的事很小，刚好需要一整张书桌的冒险。</p><p class="note">全篇故事、角色和信件皆为同人虚构。游戏里的「寄出」只会点亮窗外的月光，不会把信息发送给任何人。</p><p class="note">第三人称体素冒险　·　Three.js 引擎<br>角色与场景由程序建模，封面为 AI 辅助制作的插画。原创配乐《邮包里的春天》和《窗边的零点》由 Sound 生成，动作与环境音由浏览器实时合成。</p><div class="choices">${button('close', '收好', 'primary')}${source}</div>`,
         'wide',

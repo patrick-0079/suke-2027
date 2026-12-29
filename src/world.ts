@@ -10,6 +10,7 @@ import { buildLandmarks } from './scenes'
 import { clamp, dist, mix, smooth, PI, type Save, type Triple, prefs, tasks, delta } from './lore'
 
 const vec = new T.Vector3()
+const markerSight = new T.Line3()
 export class World {
   renderer: T.WebGLRenderer
   scene = new T.Scene()
@@ -604,11 +605,25 @@ export class World {
     aimPoint.value.y += 1.02
     this.ground.props.protectStrings(this.camera.position, aimPoint.value)
   }
+  // The pickup may still be within reach after the courier runs past it.
+  // Clear the view without changing its interaction radius or collected flag.
+  private clearMarkers(markers: T.Group[]) {
+    for (const marker of markers) {
+      if (!marker.visible) continue
+      markerSight.closestPointToPoint(marker.position, true, vec)
+      const gap = vec.distanceTo(marker.position)
+      if (gap < 2) marker.scale.multiplyScalar(smooth((gap - 1.12) / 0.88))
+    }
+  }
   draw(t: number, dt: number, dark = this.night, show = false, force = false) {
     const { position: p, renderer: r, weather, ground } = this
     this.protectView()
     ground.animate(t, p.x, p.z, this.eco && !show)
     this.stage.step(t, this.s.i, p, this.crew)
+    // step restores the animated scale every frame, including after turning.
+    markerSight.set(this.camera.position, aimPoint.value)
+    this.clearMarkers(this.stage.rewards)
+    this.clearMarkers(this.stage.coin)
     if (this.plane.visible) this.stage.sailplane.visible = false
     if (show) {
       this.stage.sign.visible = false

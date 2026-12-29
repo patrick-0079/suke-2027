@@ -1,5 +1,5 @@
 import * as T from 'three'
-import { PI, TAU, mix, clamp, dist, delta, smooth, type Triple, tasks, safePoints } from './lore'
+import { PI, TAU, mix, clamp, dist, delta, smooth, type Triple, tasks, safePoints, side } from './lore'
 import { bodyRadius, stepHeight } from './contact'
 import { pathTo } from './path'
 import type { World } from './world'
@@ -52,7 +52,7 @@ export class Traveller {
   windX = 0
   route: Triple[] = []
   stuck = 0
-  followBend = false
+  followBend: boolean | 'stamp' = false
   snap = true
   lastSafe: Triple | null = null
   private glideAway: { x: number; z: number } | null = null
@@ -119,8 +119,8 @@ export class Traveller {
   }
   // Look just beyond the traveller's feet on a curved bridge. Looking at the
   // first leaf after crossing it would tell a player to walk backwards.
-  bend(): Triple | undefined {
-    const { i, route, draftPath } = this.s,
+  bend(stamp = false): Triple | undefined {
+    const { i, route, other, draftPath } = this.s,
       p = this.p
     const sample = (rows: number[], u: number) => {
       const j = Math.floor(u)
@@ -155,9 +155,11 @@ export class Traveller {
       if (p.x > 4.4 && p.y < (p.x - 2) * 0.2 - 0.42) return [3.52, 0, 49]
       return [Math.max(2.7, p.x + (Math.abs(p.z - 49) > 1.8 ? 0.5 : 2.12)), 0, 49]
     }
-    if (i === 7 && p.x < 62.8 && route.length === 4 && p.y > 4) {
+    if (stamp || i === 7) {
+      const leaves = stamp ? other : route
+      if (leaves.length !== 4 || p.y <= 4 || p.x >= (stamp ? 63.5 : 62.8)) return
       const x = clamp(p.x + 1.85, 53, 63.9)
-      return [x, 6, 49 + sample(route, (x - 53) / 2.25) * 2.5]
+      return [x, 6, 49 + sample(leaves, Math.min(4, (x - 53) / 2.25)) * 2.5]
     }
     if (i === 8 && p.z > 43.8 && Math.abs(p.x - 79) > 1.4) return [79, 6, 48.6]
     if ((i === 18 || i === 19) && draftPath.length === 4 && (i === 18 ? p.x > -61.8 : p.x < -48.5)) {
@@ -401,14 +403,27 @@ export class Traveller {
       r = key('KeyD') - key('KeyA') + this.joyX
     const joy = Math.sqrt(w * w + r * r)
     const turn = key('ArrowRight') - key('ArrowLeft')
-    if (turn || Math.abs(r) > 0.15 || w < -0.05 || this.onRoute || this.buffer > 0) {
+    const steer = turn || Math.abs(r) > 0.15 || w < -0.05 || this.buffer > 0
+    if (steer || this.onRoute) {
       if (this.followBend) this.targetAngle = null
       this.followBend = false
+      // Forward takes over the pace immediately. At the fork the camera can
+      // still face the main bridge, so keep steering along the chosen leaves.
+      if (!steer && w > 0.12 && this.w.pref.assist && this.onRoute) {
+        const end = this.route.at(-1)
+        const book = p.x >= 46 && p.x < 62 && p.z > 37 && p.z < 52 && p.y > 5 && this.route[0][0] > p.x
+        if (book && end === side[1].at) this.followBend = 'stamp'
+        else if (book && this.s.i === 7 && end === this.target.at) this.followBend = true
+      }
     }
     if (this.followBend && w > 0.12) {
-      const point = this.bend()
-      this.turnAt(point || this.target.at)
-      if (!point) this.followBend = false
+      const stamp = this.followBend === 'stamp'
+      const point = this.bend(stamp)
+      if (point) this.turnAt(point)
+      else {
+        if (!stamp) this.turnAt(this.target.at)
+        this.followBend = false
+      }
     }
     if (turn) {
       this.targetAngle = null
@@ -421,8 +436,12 @@ export class Traveller {
       if (Math.abs(offset) < 0.003) this.targetAngle = null
     }
     if (joy > 0.12 || this.buffer > 0) this.route = []
+    // The camera turns smoothly even if the player starts on the very edge.
+    // Place the next step along the leaf instead of waiting for the lens.
+    const onLeaves = this.followBend && (this.followBend === 'stamp' || this.s.i === 7)
+    const heading = onLeaves ? (this.targetAngle ?? this.yaw) : this.yaw
     let f = clamp(joy, 0, 1),
-      a = this.yaw + Math.atan2(r, w),
+      a = heading + Math.atan2(r, w),
       auto = this.onRoute
     let run = k.has('ShiftLeft') || k.has('ShiftRight') || this.joySprint || auto
     let speed = this.water ? (run ? 4.22 : 3.08) : run ? 6.1 : 3.69
